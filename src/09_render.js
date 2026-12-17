@@ -1,0 +1,568 @@
+/* render: camera, ground, sprites, light, weather */
+var cvs = $('game'), ctx = cvs.getContext('2d');
+var DPR = 1, VW = 390, VH = 844;
+var cam = { x: 0, y: 0, k: 4, free: false, focus: null };
+var lightCv = mkCanvas(2, 2), lightG = lightCv.getContext('2d');
+var chunks = [], CH_T = 8, CH_PX = CH_T * TS, CH_W = Math.ceil(MW / CH_T), CH_H = Math.ceil(MH / CH_T);
+var NOISE, GRAIN, CRACK, BLOT, tilledCv, drops = [], critters = [];
+
+function zoomLimits() { return [Math.max(1, Math.round(DPR * 0.85)), Math.max(2, Math.round(DPR * 2.4))]; }
+function resize() {
+  DPR = Math.min(3, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  cvs.width = Math.round(VW * DPR); cvs.height = Math.round(VH * DPR);
+  var lim = zoomLimits();
+  cam.k = clamp(cam.zoomed ? cam.k : Math.round(DPR * 1.3), lim[0], lim[1]);
+  if (R) cam.k = ruinZoom();
+  lightCv.width = Math.max(2, Math.ceil(cvs.width / 4)); lightCv.height = Math.max(2, Math.ceil(cvs.height / 4));
+}
+var RUIN_TOP = 120;
+function ruinZoom() {
+  var fit = Math.min(cvs.width / (RW * TS * 0.8), (cvs.height - (RUIN_TOP + 8) * DPR) / (RH * TS));
+  return clamp(Math.max(Math.round(DPR), Math.floor(fit)), 1, zoomLimits()[1]);
+}
+function ruinView(on) {
+  if (on) { if (!cam.vk) cam.vk = cam.k; cam.k = ruinZoom(); }
+  else if (cam.vk) { cam.k = cam.vk; cam.vk = 0; }
+  $('app').classList.toggle('inruin', !!on);
+}
+function zoomBy(d) { var lim = zoomLimits(); cam.k = clamp(Math.round(cam.k) + d, lim[0], lim[1]); cam.zoomed = true; }
+function worldSize() { return R ? [RW * TS, RH * TS] : [MW * TS, MH * TS]; }
+function camTarget() {
+  if (cam.focus) return cam.focus;
+  return R ? [G.rx, G.ry - 14] : [G.px, G.py - 14];
+}
+function clampCam() {
+  var w = worldSize(), vw = cvs.width / cam.k, vh = cvs.height / cam.k;
+  var topPad = 40, botPad = 56;
+  cam.x = vw >= w[0] ? (w[0] - vw) / 2 : clamp(cam.x, 0, w[0] - vw);
+  if (R) {
+    /* keep the whole floor below the HUD when it fits */
+    var top = RUIN_TOP * DPR / cam.k, room = vh - top;
+    cam.y = room >= w[1] ? -(top + (room - w[1]) / 2) : clamp(cam.y, -top, w[1] - vh + botPad);
+    return;
+  }
+  cam.y = vh >= w[1] ? (w[1] - vh) / 2 : clamp(cam.y, -topPad, w[1] - vh + botPad);
+}
+function focusCam(x, y) { cam.focus = x === null || x === undefined ? null : [x, y]; cam.free = false; }
+function updateCam(dt) {
+  if (cam.free) { clampCam(); return; }
+  var t = camTarget(), tx = t[0] - cvs.width / cam.k / 2, ty = t[1] - cvs.height / cam.k / 2;
+  var a = Math.min(1, dt * 7);
+  cam.x += (tx - cam.x) * a; cam.y += (ty - cam.y) * a;
+  clampCam();
+}
+function snapCam() {
+  var t = camTarget();
+  cam.free = false;
+  cam.x = t[0] - cvs.width / cam.k / 2; cam.y = t[1] - cvs.height / cam.k / 2;
+  clampCam();
+}
+function toWorld(cx, cy) { return [cam.x + cx * DPR / cam.k, cam.y + cy * DPR / cam.k]; }
+
+/* ---------- textures ---------- */
+function makeTextures() {
+  var N = 256, i, x, y;
+  NOISE = new Float32Array(N * N); GRAIN = new Float32Array(N * N); CRACK = new Float32Array(N * N); BLOT = new Float32Array(N * N);
+  function layer(period, seed) {
+    var n = N / period, lat = new Float32Array(n * n);
+    for (var j = 0; j < n * n; j++) lat[j] = hash2(j % n, (j / n) | 0, seed);
+    return function (x, y) {
+      var fx = x / period, fy = y / period, xi = fx | 0, yi = fy | 0, u = fx - xi, v = fy - yi;
+      u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+      var x1 = (xi + 1) % n, y1 = (yi + 1) % n;
+      var a = lat[yi * n + xi], b = lat[yi * n + x1], c = lat[y1 * n + xi], d = lat[y1 * n + x1];
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+  }
+  var a = layer(32, 1), b = layer(16, 2), c = layer(8, 3), d = layer(64, 4), e = layer(16, 5);
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+    i = y * N + x;
+    NOISE[i] = a(x, y) * 0.5 + b(x, y) * 0.3 + c(x, y) * 0.2;
+    BLOT[i] = d(x, y) * 0.65 + e(x, y) * 0.35;
+    GRAIN[i] = hash2(x >> 1, y >> 1, 9);
+  }
+  var cell = 16, nc = N / cell, pts = [];
+  for (i = 0; i < nc * nc; i++) pts.push([hash2(i, 1, 31) * cell, hash2(i, 2, 31) * cell]);
+  for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+    var wx = x + (NOISE[y * N + x] - 0.5) * 9, wy = y + (BLOT[y * N + x] - 0.5) * 9;
+    var cx = Math.floor(wx / cell), cy = Math.floor(wy / cell), f1 = 999, f2 = 999;
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+      var gx = cx + dx, gy = cy + dy, p = pts[((gy % nc) + nc) % nc * nc + ((gx % nc) + nc) % nc];
+      var ddx = gx * cell + p[0] - wx, ddy = gy * cell + p[1] - wy, dd = Math.sqrt(ddx * ddx + ddy * ddy);
+      if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+    }
+    CRACK[y * N + x] = f2 - f1;
+  }
+  tilledCv = {};
+}
+/* turned soil: lumpy furrows; neighbouring beds join, open sides stay ragged and round */
+function tilledSprite(wet, variant, mask) {
+  var c = mkCanvas(32, 32), g = c.getContext('2d'), img = g.createImageData(32, 32), d = img.data;
+  var base = wet ? [70, 47, 34] : [110, 78, 52];
+  var up = !(mask & 1), right = !(mask & 2), down = !(mask & 4), left = !(mask & 8);
+  for (var y = 0; y < 32; y++) for (var x = 0; x < 32; x++) {
+    var h = hash2(x, y, 40 + variant), soft = vnoise(x / 4, y / 4, 50 + variant);
+    var dl = left ? x : 99, dr = right ? 31 - x : 99, dt = up ? y : 99, db = down ? 31 - y : 99;
+    var edge = Math.min(dl, dr, dt, db), cx = Math.min(dl, dr), cy = Math.min(dt, db);
+    if (cx < 9 && cy < 9) edge = Math.min(edge, 9 - Math.hypot(9 - cx, 9 - cy));
+    var rag = vnoise(x / 2.5, y / 2.5, 60 + variant) * 2.6;
+    if (edge < 1 + rag) continue;
+    var wave = Math.sin((y + (vnoise(x / 6, y / 9, 70 + variant) - 0.5) * 4) * Math.PI * 2 / 10.6);
+    var v = wave * 18 + (soft - 0.5) * 24 + (h - 0.5) * 16;
+    if (h > 0.93 && wave > 0) v += 24;
+    if (edge < 2.6 + rag) v -= 20;
+    var i = (y * 32 + x) * 4;
+    d[i] = clamp(base[0] + v, 0, 255); d[i + 1] = clamp(base[1] + v * 0.82, 0, 255); d[i + 2] = clamp(base[2] + v * 0.62, 0, 255); d[i + 3] = 255;
+    if (wet && h > 0.975) { d[i] = 132; d[i + 1] = 168; d[i + 2] = 196; }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+function tilledFor(x, y, wet) {
+  function t(x, y) { return inMap(x, y) && G.plots[idx(x, y)] ? 1 : 0; }
+  var mask = t(x, y - 1) | (t(x + 1, y) << 1) | (t(x, y + 1) << 2) | (t(x - 1, y) << 3), v = (x * 7 + y * 3) & 1;
+  var key = (mask << 2) | (wet << 1) | v;
+  return tilledCv[key] || (tilledCv[key] = tilledSprite(wet, v, mask));
+}
+
+/* ---------- ground ---------- */
+function markAllDirty() { chunks.forEach(function (c) { if (c) c.dirty = true; }); }
+function markTileDirty(i) {
+  var x = i % MW, y = (i / MW) | 0;
+  for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+    var cx = Math.floor((x + dx) / CH_T), cy = Math.floor((y + dy) / CH_T), c = chunks[cy * CH_W + cx];
+    if (c) c.dirty = true;
+  }
+}
+function paintChunk(c, cx, cy) {
+  var g = c.cv.getContext('2d'), img = g.createImageData(CH_PX, CH_PX), out = new Uint32Array(img.data.buffer);
+  var ox = cx * CH_PX, oy = cy * CH_PX, pond = G.pond, tox = G.tox;
+  function T(x, y) { return x < 0 || y < 0 || x >= MW || y >= MH ? 3 : terrain[y * MW + x]; }
+  function X(x, y) { return tox[(y < 0 ? 0 : y >= MH ? MH - 1 : y) * MW + (x < 0 ? 0 : x >= MW ? MW - 1 : x)]; }
+  for (var py = 0; py < CH_PX; py++) {
+    var wy = oy + py;
+    for (var px = 0; px < CH_PX; px++) {
+      var wx = ox + px, ni = ((wy & 255) << 8) | (wx & 255);
+      var n1 = NOISE[ni], n2 = GRAIN[ni], cr = CRACK[ni], bl = BLOT[ni];
+      var jx = wx + (NOISE[((wy & 255) << 8) | ((wx + 91) & 255)] - 0.5) * 20;
+      var jy = wy + (NOISE[(((wy + 57) & 255) << 8) | (wx & 255)] - 0.5) * 20;
+      var ter = T(Math.floor(jx / TS), Math.floor(jy / TS));
+      var r, gg, b, m;
+      if (ter === 2) {
+        r = 108 - 56 * pond; gg = 112 + 14 * pond; b = 56 + 108 * pond;
+        m = (bl - 0.5) * 36; r += m * 0.6; gg += m; b += m;
+        if (((wy + n1 * 26) % 15) < 1.6 && n2 > 0.45) { r += 26; gg += 30; b += 30; }
+        if (T(Math.floor(jx / TS), Math.floor((jy - 7) / TS)) !== 2) { r -= 34; gg -= 34; b -= 28; }
+        else if (T(Math.floor(jx / TS), Math.floor((jy + 3) / TS)) !== 2) { r += 34; gg += 34; b += 24; }
+        if (pond < 0.5 && n2 > 0.985) { r = 188; gg = 190; b = 110; }
+      } else if (ter === 3) {
+        m = bl * 40; r = 62 + m; gg = 54 + m * 0.9; b = 48 + m * 0.8;
+        if (cr < 2.2) { r -= 26; gg -= 24; b -= 20; }
+        else if (cr > 7 && n1 > 0.55) { r += 16; gg += 14; b += 12; }
+        r += (n2 - 0.5) * 14; gg += (n2 - 0.5) * 14; b += (n2 - 0.5) * 12;
+      } else if (ter === 1) {
+        m = (n2 - 0.5) * 16 + (n1 - 0.5) * 18; r = 92 + m; gg = 88 + m; b = 82 + m;
+        if (cr < 1.1 && bl > 0.42) { r -= 30; gg -= 28; b -= 26; if (X(wx >> 5, wy >> 5) < 34 && n2 > 0.35) { r = 96; gg = 132; b = 58; } }
+        var dashV = Math.abs(wx - 22 * TS) < 2 && (wy % 44) < 22 && (wy < 21 * TS || wy > 27 * TS);
+        var dashH = Math.abs(wy - 10 * TS) < 2 && (wx % 44) < 22;
+        if ((dashV || dashH) && n2 > 0.3) { r = 178; gg = 156; b = 88; }
+      } else {
+        var u = wx / TS - 0.5, v = wy / TS - 0.5, x0 = Math.floor(u), y0 = Math.floor(v), fu = u - x0, fv = v - y0;
+        var t = (X(x0, y0) * (1 - fu) + X(x0 + 1, y0) * fu) * (1 - fv) + (X(x0, y0 + 1) * (1 - fu) + X(x0 + 1, y0 + 1) * fu) * fv;
+        t += (n1 - 0.5) * 28 + (n2 - 0.5) * 6;
+        if (t > 57) {
+          r = 108 + n1 * 30; gg = 92 + n1 * 26; b = 78 + n1 * 20;
+          if (t > 80 && bl > 0.66) { r = 112 + n1 * 16; gg = 108 + n1 * 16; b = 62; }
+          if (cr < 1.25) { r -= 36; gg -= 33; b -= 29; }
+          else if (cr < 2.6 && n2 > 0.5) { r += 8; gg += 7; b += 6; }
+          else if (n2 > 0.975) { r += 30; gg += 28; b += 26; }
+          r += (n2 - 0.5) * 10; gg += (n2 - 0.5) * 10; b += (n2 - 0.5) * 10;
+        } else if (t > 34) {
+          r = 96 + n1 * 34; gg = 72 + n1 * 30; b = 46 + n1 * 18;
+          if (n2 > 0.84 && bl > 0.5) { r = 96; gg = 118; b = 52; }
+          else if (n2 < 0.1) { r -= 18; gg -= 15; b -= 12; }
+          if (cr < 0.6 && t > 47) { r -= 22; gg -= 20; b -= 16; }
+        } else {
+          var lush = t < 13;
+          r = lush ? 68 : 94; gg = lush ? 126 : 126; b = lush ? 48 : 56;
+          m = (bl - 0.5) * 44; r += m * 0.5; gg += m; b += m * 0.3;
+          if (n2 > 0.86) { r += 20; gg += 30; b += 8; }
+          else if (n2 < 0.12) { r -= 16; gg -= 24; b -= 10; }
+          if (lush && n2 > 0.993) { r = 242; gg = 220; b = 110; }
+        }
+      }
+      r = r < 0 ? 0 : r > 255 ? 255 : r | 0; gg = gg < 0 ? 0 : gg > 255 ? 255 : gg | 0; b = b < 0 ? 0 : b > 255 ? 255 : b | 0;
+      out[py * CH_PX + px] = (255 << 24) | (b << 16) | (gg << 8) | r;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  for (var ty = cy * CH_T - 1; ty < (cy + 1) * CH_T + 1; ty++) for (var tx = cx * CH_T - 1; tx < (cx + 1) * CH_T + 1; tx++) {
+    if (!inMap(tx, ty)) continue;
+    var ii = idx(tx, ty);
+    if (!farmable[ii]) continue;
+    var tv = tox[ii], h = hash2(tx, ty, 5), sx = tx * TS - ox, sy = ty * TS - oy;
+    var jx2 = Math.floor(hash2(tx, ty, 6) * 22), jy2 = Math.floor(hash2(tx, ty, 7) * 22);
+    if (tv < 30) {
+      if (h < 0.62) g.drawImage(tufts[Math.floor(h * 6.4) % 4], sx + jx2, sy + jy2);
+      if (h < 0.3) g.drawImage(tufts[(Math.floor(h * 40)) % 4], sx + 22 - jx2, sy + 24 - jy2);
+      if (tv < 14 && hash2(tx, ty, 8) < 0.2) g.drawImage(tufts[4 + (tx & 1)], sx + 24 - jx2, sy + jy2);
+    } else if (tv < 52) {
+      if (h < 0.09) g.drawImage(tufts[1], sx + jx2, sy + jy2);
+    } else if (h < 0.055) {
+      var d = hash2(tx, ty, 10);
+      if (d < 0.33) { g.fillStyle = '#8b959a'; g.fillRect(sx + jx2, sy + jy2, 6, 4); g.fillStyle = '#b5643a'; g.fillRect(sx + jx2, sy + jy2 + 1, 6, 1); }
+      else if (d < 0.66) { g.fillStyle = '#6a3f2c'; g.fillRect(sx + jx2, sy + jy2 + 3, 11, 1); g.fillRect(sx + jx2 + 10, sy + jy2, 1, 4); }
+      else { g.fillStyle = '#d8cfbc'; g.fillRect(sx + jx2, sy + jy2, 7, 2); g.fillRect(sx + jx2 - 1, sy + jy2 - 1, 2, 2); g.fillRect(sx + jx2 + 6, sy + jy2 + 1, 2, 2); }
+    }
+  }
+  c.dirty = false;
+}
+function drawGround() {
+  var vw = cvs.width / cam.k, vh = cvs.height / cam.k, budget = 2;
+  var x0 = Math.max(0, Math.floor(cam.x / CH_PX)), x1 = Math.min(CH_W - 1, Math.floor((cam.x + vw) / CH_PX));
+  var y0 = Math.max(0, Math.floor(cam.y / CH_PX)), y1 = Math.min(CH_H - 1, Math.floor((cam.y + vh) / CH_PX));
+  for (var cy = y0; cy <= y1; cy++) for (var cx = x0; cx <= x1; cx++) {
+    var k = cy * CH_W + cx, c = chunks[k];
+    if (!c) { c = chunks[k] = { cv: mkCanvas(CH_PX, CH_PX), dirty: true }; paintChunk(c, cx, cy); }
+    else if (c.dirty && budget > 0) { budget--; paintChunk(c, cx, cy); }
+    ctx.drawImage(c.cv, cx * CH_PX, cy * CH_PX);
+  }
+}
+
+/* ---------- entities ---------- */
+function shadow(x, y, rx, ry) {
+  ctx.fillStyle = 'rgba(20,12,8,.28)';
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+}
+var WALK_SEQ = [1, 0, 2, 0];
+function drawPerson(L, x, y, dir, moving, dist) {
+  var f = moving ? WALK_SEQ[Math.floor(dist / 10) % 4] : 0;
+  shadow(x, y, 9, 3.5);
+  ctx.drawImage(charSprite(L, dir, f), Math.round(x - 12), Math.round(y - 36));
+}
+function drawDog() {
+  var d = G.dog;
+  if (!d) return;
+  var f = dogRun.moving ? Math.floor(dogRun.dist / 9) % 3 : (dogRun.idle > 2.5 ? 3 : 0);
+  shadow(d.x, d.y, 10, 3);
+  ctx.drawImage(dogFrames[dogRun.dir][f], Math.round(d.x - 15), Math.round(d.y - 22));
+}
+function npcNews(id) {
+  var n = G.npc[id], h = hearts(id), q = TALK[id].quest;
+  if ((h >= 2 && !n.seen[2]) || (h >= 4 && !n.seen[4]) || (h >= 6 && !n.seen[6])) return '!';
+  if (count(q.item) > 0 && n.quest < 2) return '!';
+  if (G.built[q.project] && n.quest < 4) return '!';
+  if (n.quest === 0 && (h >= 1 || G.day >= n.arrived + 2)) return '!';
+  if (TALK[id].promise && n.court && !n.partner && h >= 8 && n.seen.promise !== G.day) return '♥';
+  if (n.talk !== G.day) return '…';
+  return '';
+}
+function bubble(x, y, s, t) {
+  var by = y + Math.sin(t * 3) * 1.5;
+  ctx.fillStyle = '#1e1713'; ctx.fillRect(x - 8, by - 8, 16, 15); ctx.fillRect(x - 2, by + 7, 4, 2);
+  ctx.fillStyle = s === '!' ? '#f2b447' : '#ede7d7'; ctx.fillRect(x - 7, by - 7, 14, 13); ctx.fillRect(x - 1, by + 6, 2, 2);
+  ctx.fillStyle = s === '♥' ? '#d8486a' : '#1e1713';
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(s, x, s === '…' ? by - 3 : by);
+}
+function drawValley(t) {
+  var k = cam.k, vw = cvs.width / k, vh = cvs.height / k;
+  ctx.setTransform(k, 0, 0, k, -Math.round(cam.x * k), -Math.round(cam.y * k));
+  drawGround();
+  var x0 = Math.max(0, Math.floor(cam.x / TS) - 2), x1 = Math.min(MW - 1, Math.floor((cam.x + vw) / TS) + 2);
+  var y0 = Math.max(0, Math.floor(cam.y / TS) - 1), y1 = Math.min(MH - 1, Math.floor((cam.y + vh) / TS) + 6);
+  var list = [], x, y, i;
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+    i = idx(x, y);
+    if (terrain[i] === 2 && !reduceMotion) {
+      var ph = (t * 0.6 + hash2(x, y, 12) * 7) % 3;
+      if (ph < 1) { ctx.fillStyle = 'rgba(230,245,230,' + (0.32 * Math.sin(ph * Math.PI)) + ')'; ctx.fillRect(x * TS + 6 + ph * 8, y * TS + 8 + hash2(x, y, 13) * 18, 9, 1.5); }
+    }
+    var pl = G.plots[i];
+    if (pl) ctx.drawImage(tilledFor(x, y, pl.w ? 1 : 0), x * TS, y * TS);
+  }
+  queue.forEach(function (q, n) {
+    if (q.tx === undefined || q.kind === 'walk') return;
+    ctx.strokeStyle = n === 0 ? '#ffe08a' : 'rgba(255,235,170,.55)'; ctx.lineWidth = 1.5;
+    var X = q.tx * TS + 3, Y = q.ty * TS + 3, S_ = TS - 6, c = 6;
+    ctx.beginPath();
+    ctx.moveTo(X, Y + c); ctx.lineTo(X, Y); ctx.lineTo(X + c, Y);
+    ctx.moveTo(X + S_ - c, Y); ctx.lineTo(X + S_, Y); ctx.lineTo(X + S_, Y + c);
+    ctx.moveTo(X + S_, Y + S_ - c); ctx.lineTo(X + S_, Y + S_); ctx.lineTo(X + S_ - c, Y + S_);
+    ctx.moveTo(X + c, Y + S_); ctx.lineTo(X, Y + S_); ctx.lineTo(X, Y + S_ - c);
+    ctx.stroke();
+  });
+  if (placing) {
+    ctx.strokeStyle = 'rgba(255,240,190,.28)'; ctx.lineWidth = 1;
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) { i = idx(x, y); if (farmable[i] && !G.objs[i] && !G.decor[i] && !G.plots[i]) ctx.strokeRect(x * TS + 4, y * TS + 4, TS - 8, TS - 8); }
+  }
+  for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+    i = idx(x, y);
+    var p2 = G.plots[i], o = G.objs[i], dc = G.decor[i];
+    if (p2 && p2.c) list.push({ y: y * TS + 24, x: x * TS, cv: cropSprites[p2.c][plotStage(p2)], dx: 0, dy: y * TS - 8 });
+    if (o) {
+      var arr = objSprites[o[0]], cv = arr[o[2] % arr.length];
+      var sh = shakes[i] ? Math.sin(shakes[i] * 70) * 2.5 : 0;
+      list.push({ y: y * TS + 26, cv: cv, x: x * TS + TS / 2 - cv.width / 2 + sh, dx: 0, dy: (y + 1) * TS - cv.height, sw: o[0] === OBJ.TREE || o[0] === OBJ.DEADTREE ? [x * TS + 16, y * TS + 28, o[0] === OBJ.TREE ? 16 : 10] : null });
+    }
+    if (dc) { var dv = decorSprites[dc]; list.push({ y: y * TS + 27, cv: dv, x: x * TS + TS / 2 - dv.width / 2, dx: 0, dy: (y + 1) * TS - dv.height, sw: dc === 'sprinkler' ? null : [x * TS + 16, y * TS + 29, 11] }); }
+  }
+  shownStructs().forEach(function (s) {
+    var b = structBox(s);
+    if (b.x > cam.x + vw || b.x + b.cv.width < cam.x || b.y > cam.y + vh || b.y + b.cv.height < cam.y) return;
+    list.push({ y: (s.y + s.h) * TS - (s.id === 'fire' ? 10 : 4), cv: b.cv, x: b.x, dx: 0, dy: b.y, sw: s.id === 'fire' || s.id === 'barrel' || s.id === 'pump' ? [s.x * TS + 16, (s.y + 1) * TS - 4, 14] : null, s: s });
+  });
+  var gx = 21 * TS - 16, gy = (MH - 1) * TS;
+  var gate = structSprite('gate', '');
+  list.push({ y: gy + 8, cv: gate, x: gx, dx: 0, dy: gy - 40 });
+  PIDS.forEach(function (id) {
+    var n = G.npc[id];
+    if (!n.here) return;
+    var R_ = npcRun[id];
+    list.push({ y: n.y, npc: id, fn: function () { drawPerson(PEOPLE[id].look, n.x, n.y, n.dir, R_ && R_.moving, R_ ? R_.dist : 0); } });
+  });
+  if (G.dog) list.push({ y: G.dog.y, fn: drawDog });
+  if (!G.demo) list.push({ y: G.py, fn: function () { drawPerson(G.look, G.px, G.py, G.dir, P.moving, P.dist); if (P.act) swingFx(G.px, G.py, G.dir, P.act.kind, 1 - P.actT / (ACT_TIME[P.act.kind] || 0.2)); } });
+  list.sort(function (a, b) { return a.y - b.y; });
+  for (var n = 0; n < list.length; n++) {
+    var e = list[n];
+    if (e.fn) { e.fn(); continue; }
+    if (e.sw) shadow(e.sw[0], e.sw[1], e.sw[2], 4);
+    ctx.drawImage(e.cv, Math.round(e.x + e.dx), Math.round(e.dy));
+  }
+  if (G.built.fire) drawFlame(22.5 * TS, 29.55 * TS, t);
+  drawCritters(t, x0, y0, x1, y1);
+  PIDS.forEach(function (id) {
+    var n = G.npc[id];
+    if (!n.here || dialogOpen()) return;
+    var news = npcNews(id);
+    if (news) bubble(Math.round(n.x), Math.round(n.y - 46), news, t);
+  });
+  drawParts();
+  applyLight(t);
+  ctx.setTransform(k, 0, 0, k, -Math.round(cam.x * k), -Math.round(cam.y * k));
+  drawGlows(t, x0, y0, x1, y1);
+  drawFloats();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  drawWeather(t);
+}
+function swingFx(x, y, dir, kind, p) {
+  var fx = dir === 1 ? -1 : dir === 2 ? 1 : 0, fy = dir === 3 ? -1 : dir === 0 ? 1 : 0;
+  var hx = x + fx * 14 + (fy ? 9 : 0), hy = y - 14 + fy * 8;
+  ctx.save(); ctx.translate(hx, hy);
+  var sgn = dir === 1 ? -1 : 1;
+  ctx.rotate(sgn * (-1.1 + p * 2.1));
+  if (kind === 'till' || kind === 'hit') {
+    ctx.fillStyle = '#b98452'; ctx.fillRect(-1.5, -14, 3, 16);
+    ctx.fillStyle = '#c4ccd0'; ctx.fillRect(sgn > 0 ? 0 : -8, -16, 8, 4);
+  } else if (kind === 'water') {
+    ctx.rotate(-sgn * (-1.1 + p * 2.1));
+    ctx.fillStyle = '#7fa9c4'; ctx.fillRect(-5, -5, 10, 9); ctx.fillRect(sgn > 0 ? 4 : -10, -4, 6, 3);
+  } else if (kind === 'plant' || kind === 'harvest') {
+    ctx.fillStyle = '#e8bd94'; ctx.fillRect(-2, -3, 5, 5);
+  }
+  ctx.restore();
+}
+function drawFlame(x, y, t) {
+  for (var i = 0; i < 7; i++) {
+    var p = (t * 1.6 + i / 7) % 1;
+    ctx.fillStyle = p < 0.35 ? '#ffe27a' : p < 0.7 ? '#f49a35' : 'rgba(170,70,40,.7)';
+    var w = 5 * (1 - p) + 1;
+    ctx.fillRect(x + Math.sin(i * 2.4 + t * 5) * 4 * (1 - p * 0.5) - w / 2, y - p * 18, w, w);
+  }
+}
+function drawParts() {
+  for (var i = 0; i < parts.length; i++) { var p = parts[i]; ctx.fillStyle = p.c; ctx.fillRect(p.x - 1, p.y - 1, 2.5, 2.5); }
+}
+function drawFloats() {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = "bold 11px 'Atkinson Hyperlegible', system-ui, sans-serif";
+  floats.forEach(function (f) {
+    var a = f.t < 0.9 ? 1 : 1 - (f.t - 0.9) / 0.4;
+    ctx.globalAlpha = Math.max(0, a);
+    ctx.strokeStyle = '#1e1713'; ctx.lineWidth = 3;
+    var y = f.y - f.t * 20;
+    ctx.strokeText(f.s, f.x, y); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, y);
+  });
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- light ---------- */
+var LIGHT_KEYS = [[0, [255, 208, 186]], [100, [255, 250, 240]], [600, [255, 246, 232]], [720, [255, 200, 148]], [820, [176, 130, 168]], [920, [92, 100, 160]], [1080, [66, 74, 128]]];
+var WEATHER_TINT = { clear: [255, 255, 255], overcast: [212, 216, 224], dust: [240, 188, 130], acid: [204, 214, 160], rain: [172, 190, 218] };
+function ambient(min) {
+  var i = 0;
+  while (i < LIGHT_KEYS.length - 2 && min > LIGHT_KEYS[i + 1][0]) i++;
+  var a = LIGHT_KEYS[i], b = LIGHT_KEYS[i + 1], f = clamp((min - a[0]) / (b[0] - a[0]), 0, 1);
+  var w = WEATHER_TINT[G.weather] || WEATHER_TINT.clear;
+  return [0, 1, 2].map(function (c) { return lerp(a[1][c], b[1][c], f) * w[c] / 255; });
+}
+function lamp(x, y, r, col, strength) {
+  var s = cam.k / 4, sx = (x - cam.x) * s, sy = (y - cam.y) * s, sr = r * s;
+  if (sx < -sr || sy < -sr || sx > lightCv.width + sr || sy > lightCv.height + sr) return;
+  var g = lightG.createRadialGradient(sx, sy, 0, sx, sy, sr);
+  g.addColorStop(0, 'rgba(' + col + ',' + strength + ')'); g.addColorStop(0.55, 'rgba(' + col + ',' + strength * 0.45 + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+  lightG.fillStyle = g; lightG.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+}
+function composeLight() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(lightCv, 0, 0, cvs.width, cvs.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.globalCompositeOperation = 'source-over';
+}
+function applyLight(t) {
+  var a = ambient(G.demo ? 640 : G.min);
+  if (a[0] + a[1] + a[2] > 735) return;
+  lightG.globalCompositeOperation = 'source-over';
+  lightG.fillStyle = rgb(a); lightG.fillRect(0, 0, lightCv.width, lightCv.height);
+  lightG.globalCompositeOperation = 'lighter';
+  var dark = clamp((600 - (a[0] + a[1] + a[2])) / 300, 0, 1);
+  if (dark > 0) {
+    lamp(G.px, G.py - 16, 78, '255,190,120', 0.55 * dark);
+    var fl = 0.92 + Math.sin(t * 9) * 0.05 + Math.sin(t * 23) * 0.03;
+    if (G.built.fire) lamp(22.5 * TS, 29.4 * TS, 130 * fl, '255,160,80', 0.9 * dark);
+    Object.keys(G.decor).forEach(function (k) { if (G.decor[k] === 'lamp') lamp((+k % MW + 0.5) * TS, ((+k / MW) | 0) * TS - 6, 100, '255,200,120', 0.85 * dark); });
+    lamp(20 * TS + 8, 24.3 * TS, 62, '255,190,100', 0.8 * dark);
+    if (G.built.home) lamp(22.2 * TS, 24.3 * TS, 62, '255,190,100', 0.8 * dark);
+    if (G.built.radio) lamp(28 * TS, 16 * TS, 44, '255,90,70', (0.5 + 0.4 * Math.sin(t * 2.5)) * dark);
+    ['clinic', 'shop', 'shed'].forEach(function (id) { if (G.built[id]) { var s = STRUCTS.filter(function (q) { return q.id === id; })[0]; lamp((s.x + 1.5) * TS, (s.y + 1.4) * TS, 60, '255,200,130', 0.6 * dark); } });
+  }
+  composeLight();
+}
+function drawGlows(t, x0, y0, x1, y1) {
+  var night = G.min > 780 && !G.demo;
+  ctx.globalCompositeOperation = 'lighter';
+  for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+    var pl = G.plots[idx(x, y)];
+    if (pl && pl.c === 'moon' && pl.r) {
+      var p = 0.5 + 0.5 * Math.sin(t * 2 + x + y * 2);
+      ctx.fillStyle = 'rgba(120,180,255,' + ((night ? 0.22 : 0.07) + p * 0.08) + ')';
+      ctx.beginPath(); ctx.arc(x * TS + 16, y * TS + 12, 11 + p * 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* ---------- weather and wildlife ---------- */
+function drawWeather(t) {
+  if (G.demo) return;
+  var w = G.weather, n = reduceMotion ? 20 : 80, i, s = DPR;
+  if (w === 'rain' || w === 'acid') {
+    ctx.strokeStyle = w === 'rain' ? 'rgba(180,215,245,.5)' : 'rgba(205,230,110,.45)'; ctx.lineWidth = 1.2 * s;
+    ctx.beginPath();
+    for (i = 0; i < n; i++) {
+      var x = ((hash2(i, 1, 2) * cvs.width + t * 90 * s) % (cvs.width + 60)) - 30;
+      var y = ((hash2(i, 2, 2) * cvs.height + t * (w === 'rain' ? 900 : 620) * s * (0.8 + hash2(i, 3, 2) * 0.4)) % (cvs.height + 40)) - 20;
+      ctx.moveTo(x, y); ctx.lineTo(x - 3 * s, y - 14 * s);
+    }
+    ctx.stroke();
+  } else if (w === 'dust') {
+    ctx.fillStyle = 'rgba(196,142,82,.16)'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+    ctx.fillStyle = 'rgba(232,196,140,.65)';
+    for (i = 0; i < n; i++) {
+      var dx = ((hash2(i, 4, 2) * cvs.width + t * (260 + hash2(i, 5, 2) * 240) * s) % (cvs.width + 40)) - 20;
+      var dy = hash2(i, 6, 2) * cvs.height + Math.sin(t * 2 + i) * 14 * s;
+      ctx.fillRect(dx, dy, (3 + hash2(i, 7, 2) * 7) * s, 1.4 * s);
+    }
+  }
+}
+function drawCritters(t, x0, y0, x1, y1) {
+  if (reduceMotion || G.demo && G.green < 1) return;
+  if (G.weather === 'dust' || G.weather === 'acid' || G.weather === 'rain' || G.min > 760) return;
+  var want = Math.min(7, Math.floor(G.green / 3)), i;
+  if (critters.length < want && Math.random() < 0.05) {
+    for (var k = 0; k < 20; k++) {
+      var x = x0 + Math.floor(Math.random() * (x1 - x0 + 1)), y = y0 + Math.floor(Math.random() * (y1 - y0 + 1));
+      if (inMap(x, y) && farmable[idx(x, y)] && G.tox[idx(x, y)] < 24) { critters.push({ x: x * TS + 16, y: y * TS + 8, p: Math.random() * 6, c: anyOf(['#ffd94a', '#f49ac1', '#bfe0ff', '#ff9a4a']), life: 14 }); break; }
+    }
+  }
+  for (i = critters.length - 1; i >= 0; i--) {
+    var c = critters[i];
+    c.life -= 1 / 60; c.p += 0.03;
+    c.x += Math.cos(c.p * 1.3) * 0.5; c.y += Math.sin(c.p * 2.1) * 0.4;
+    var flap = Math.floor(t * 12 + c.p * 3) % 2 ? 3 : 1;
+    ctx.fillStyle = c.c; ctx.fillRect(c.x - flap - 0.5, c.y - 1, flap, 2.5); ctx.fillRect(c.x + 0.5, c.y - 1, flap, 2.5);
+    ctx.fillStyle = '#2a1d17'; ctx.fillRect(c.x - 0.5, c.y - 1, 1, 3);
+    if (c.life <= 0) critters.splice(i, 1);
+  }
+  if (G.green >= 16) {
+    var bt = (t * 0.045) % 1;
+    if (bt < 0.45) {
+      var bx = cam.x - 40 + bt / 0.45 * (cvs.width / cam.k + 80), by = cam.y + 70 + Math.sin(bt * 9) * 14;
+      ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 1.4;
+      for (i = 0; i < 3; i++) {
+        var ox = bx - i * 16, oy = by + (i % 2) * 9, f = Math.sin(t * 9 + i) * 3;
+        ctx.beginPath(); ctx.moveTo(ox - 6, oy - f); ctx.lineTo(ox, oy); ctx.lineTo(ox + 6, oy - f); ctx.stroke();
+      }
+    }
+  }
+}
+
+/* ---------- ruins ---------- */
+function drawRuinScene(t) {
+  var k = cam.k, sh = R.shake > 0 ? Math.sin(R.shake * 90) * 3 : 0, i;
+  ctx.setTransform(k, 0, 0, k, -Math.round((cam.x + sh) * k), -Math.round(cam.y * k));
+  ctx.drawImage(R.floorCv, 0, 0);
+  var list = [];
+  R.map.forEach(function (v, n) {
+    if (v !== 2) return;
+    var x = n % RW, y = (n / RW) | 0, arr = objSprites[OBJ.RUBBLE], cv = arr[(x + y) % arr.length];
+    list.push({ y: y * TS + 24, fn: function () { ctx.drawImage(cv, x * TS, (y + 1) * TS - cv.height); } });
+  });
+  R.crates.forEach(function (c) {
+    list.push({ y: c.y * TS + 26, fn: function () { shadow(c.x * TS + 16, c.y * TS + 28, 13, 4); ctx.drawImage(crateSprite(c.open, c.quest), c.x * TS + 2, c.y * TS + 3); } });
+  });
+  R.enemies.forEach(function (e) {
+    list.push({ y: e.y, fn: function () {
+      var fr = enemySprites[e.type][Math.floor(t * (e.awake ? 8 : 2) + e.x) % 2], bob = e.type === 'wisp' ? Math.sin(t * 4 + e.y) * 3 - 8 : 0;
+      shadow(e.x, e.y, e.type === 'hound' ? 14 : 9, 3.5);
+      var face = G.rx < e.x ? -1 : 1;
+      ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y + bob)); ctx.scale(face, 1);
+      if (e.flash > 0) ctx.globalAlpha = 0.45;
+      ctx.drawImage(fr, -fr.width / 2, -fr.height + 4);
+      ctx.restore();
+    } });
+  });
+  list.push({ y: G.ry, fn: function () {
+    drawPerson(G.look, G.rx, G.ry, G.dir, P.moving, P.dist);
+    if (R.swing > 0) swingFx(G.rx, G.ry, G.dir, 'hit', 1 - R.swing / 0.18);
+  } });
+  list.sort(function (a, b) { return a.y - b.y; });
+  list.forEach(function (e) { e.fn(); });
+  R.enemies.forEach(function (e) {
+    var max = ENEMY[e.type].hp;
+    if (e.hp >= max) return;
+    ctx.fillStyle = '#1e1713'; ctx.fillRect(e.x - 11, e.y - 34, 22, 5);
+    ctx.fillStyle = '#e5624d'; ctx.fillRect(e.x - 10, e.y - 33, 20 * e.hp / max, 3);
+  });
+  drawParts();
+  lightG.globalCompositeOperation = 'source-over';
+  lightG.fillStyle = R.floor === 1 ? 'rgb(86,80,96)' : R.floor === 2 ? 'rgb(58,54,74)' : 'rgb(38,36,56)';
+  lightG.fillRect(0, 0, lightCv.width, lightCv.height);
+  lightG.globalCompositeOperation = 'lighter';
+  lamp(G.rx, G.ry - 14, 150 + Math.sin(t * 8) * 3, '255,206,150', 0.95);
+  lamp((R.up[0] + 0.5) * TS, R.up[1] * TS, 80, '255,230,180', 0.7);
+  R.enemies.forEach(function (e) { if (e.type === 'wisp') lamp(e.x, e.y - 18, 66, '120,255,170', 0.7); });
+  R.crates.forEach(function (c) { if (c.quest && !c.open) lamp(c.x * TS + 16, c.y * TS + 16, 55, '160,230,170', 0.75); });
+  composeLight();
+  ctx.setTransform(k, 0, 0, k, -Math.round((cam.x + sh) * k), -Math.round(cam.y * k));
+  R.enemies.forEach(function (e) {
+    var face = G.rx < e.x ? -1 : 1;
+    ctx.fillStyle = e.type === 'hound' ? '#ffb02e' : e.type === 'mite' ? '#ffd94a' : '#eafff2';
+    if (e.type === 'hound') ctx.fillRect(e.x + face * 12 - 1, e.y - 17, 2, 2);
+    else if (e.type === 'mite') ctx.fillRect(e.x + face * 8 - 1, e.y - 6, 2, 2);
+  });
+  drawFloats();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+function render(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#151311'; ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.imageSmoothingEnabled = false;
+  if (!G) return;
+  if (R) drawRuinScene(t); else drawValley(t);
+}

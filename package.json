@@ -1,0 +1,14 @@
+{
+  "name": "aftergreen",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "check": "python3 tools/build.py --test && node --check dist/app.js && node tests/scope.js dist/app.js",
+    "serve": "python3 -m http.server 8000 -d dist"
+  },
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "eslint-scope": "^8.4.0"
+  }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aftergreen</title>
+<meta name="claude:search" content="Aftergreen is a cozy post-collapse farming and community game for phones. Heal poisoned soil, rebuild a homestead, scavenge ruins, and befriend or court the survivors your radio draws in. Pixel art with a gritty but hopeful tone, a farming life sim with light exploration and combat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Stardos+Stencil:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--steel:#22282a;--steel2:#2e3638;--steel3:#475255;--edge:#10100f;--text:#ede7d7;--dim:#a9ae9f;--green:#a2d160;--moss:#6e9a3c;--amber:#f2b447;--rust:#bf6339;--red:#e5624d;--disp:'Stardos Stencil','Courier New',serif;--body:'Atkinson Hyperlegible',system-ui,-apple-system,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#151311;color:var(--text);font-family:var(--body);font-size:15px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#app{position:fixed;inset:0;overflow:hidden}
+#game{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:var(--text);background:var(--steel2);border:2px solid var(--edge);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 var(--edge);min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 0 var(--edge)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.go{background:var(--moss);font-weight:700}
+button.warn{background:var(--rust);font-weight:700}
+button[disabled]{opacity:.45}
+.plate{background:var(--steel);border:2px solid var(--edge);border-radius:10px;box-shadow:inset 0 0 0 1px var(--steel3),0 3px 0 rgba(0,0,0,.35)}
+.hidden{display:none!important}
+.disp{font-family:var(--disp);font-weight:700;letter-spacing:.02em}
+canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="game" aria-label="Aftergreen valley"></canvas>
+
+<style>
+#hud{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
+#hud .plate{pointer-events:auto;padding:5px 9px}
+#clock{min-width:104px}
+#clock .d{font-family:var(--disp);font-size:17px;line-height:1.1;display:flex;align-items:center;gap:6px}
+#clock .t{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#sig{flex:0 1 190px}
+#sig .l{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+#sig .l b{color:var(--green);font-variant-numeric:tabular-nums}
+.meter{height:8px;border-radius:4px;background:#141716;overflow:hidden;margin-top:3px;border:1px solid #000}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+#energy .meter i{background:var(--amber)}
+#hpbar .meter i{background:var(--red)}
+#energy,#hpbar{margin-top:4px}
+#energy span,#hpbar span{font-size:11px;color:var(--dim)}
+#side{position:absolute;right:8px;top:calc(92px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px}
+#side button{width:44px;height:44px;padding:0;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}
+#goal{position:absolute;left:8px;top:calc(92px + env(safe-area-inset-top,0px));max-width:calc(100% - 72px);display:flex;gap:8px;align-items:center;min-height:40px;padding:5px 10px;text-align:left;font-size:13px;line-height:1.25}
+#goal .k{font-family:var(--disp);color:var(--amber);font-size:12px;white-space:nowrap}
+#tools{position:absolute;left:6px;right:6px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#tools button{min-height:58px;padding:3px 0 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;position:relative}
+#tools canvas{width:32px;height:32px;pointer-events:none}
+#tools button.on{background:#56642f;box-shadow:inset 0 0 0 2px var(--amber),0 2px 0 var(--edge)}
+#tools .n{position:absolute;right:3px;top:2px;font-size:11px;font-weight:700;color:var(--amber);font-variant-numeric:tabular-nums}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(78px + env(safe-area-inset-bottom,0px));padding:5px 12px;font-size:13px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#placebar{position:absolute;left:8px;right:8px;bottom:calc(78px + env(safe-area-inset-bottom,0px));padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#toasts{position:absolute;left:0;right:0;bottom:calc(116px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none}
+.toast{padding:6px 12px;font-size:13px;max-width:92%;text-align:center;animation:pop .25s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div id="hud" class="hidden">
+  <div id="clock" class="plate"><div class="d"><canvas id="wx" class="px" width="16" height="16" style="width:18px;height:18px"></canvas><span id="day">Day 1</span></div><div class="t" id="time">6:00 am</div></div>
+  <div id="sig" class="plate"><div class="l"><span>Valley green</span><b id="pct">0%</b></div><div class="meter"><i id="pctbar"></i></div>
+    <div id="energy"><span>Energy</span><div class="meter"><i id="enbar"></i></div></div>
+    <div id="hpbar" class="hidden"><span>Health</span><div class="meter"><i id="hpfill"></i></div></div>
+  </div>
+</div>
+<button id="goal" class="plate hidden"><span class="k">Goal</span><span id="goaltext"></span></button>
+<div id="side" class="hidden">
+  <button id="menubtn" aria-label="Menu"><canvas class="px" data-ic="menu" width="16" height="16" style="width:24px;height:24px"></canvas></button>
+  <button id="zin" aria-label="Zoom in">+</button>
+  <button id="zout" aria-label="Zoom out">&#8722;</button>
+</div>
+<div id="hint" class="plate hidden"></div>
+<div id="placebar" class="plate hidden"><span id="placetext"></span><button id="placedone" class="go">Done</button></div>
+<div id="tools" class="hidden">
+  <button data-tool="hand" data-tip="Hands: walk, harvest, clear rubble, talk"><canvas class="px" data-ic="hand" width="16" height="16"></canvas>Hands</button>
+  <button data-tool="hoe" data-tip="Hoe: turn soil. Drag to till a row"><canvas class="px" data-ic="hoe" width="16" height="16"></canvas>Hoe</button>
+  <button data-tool="water" data-tip="Watering can: drag across seedlings"><canvas class="px" data-ic="can" width="16" height="16"></canvas>Water<span class="n" id="canN">12</span></button>
+  <button data-tool="seed" data-tip="Seeds: tap again to choose which"><canvas class="px" id="seedic" width="16" height="16"></canvas><span id="seedname">Seeds</span><span class="n" id="seedN">0</span></button>
+  <button id="bagbtn" data-tip="Bag: food, gifts and materials"><canvas class="px" data-ic="bag" width="16" height="16"></canvas>Bag</button>
+  <button id="jbtn" data-tip="Journal: goals and people"><canvas class="px" data-ic="book" width="16" height="16"></canvas>Journal</button>
+</div>
+<div id="toasts"></div>
+
+<style>
+#dialog{position:absolute;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:10px;max-height:70%;overflow-y:auto}
+#dialog .top{display:flex;gap:10px;align-items:flex-start}
+#portrait{width:96px;height:96px;flex:none;border-radius:8px;border:2px solid var(--edge);background:#111}
+#dname{font-family:var(--disp);font-size:18px;color:var(--amber);line-height:1.2;display:flex;justify-content:space-between;gap:8px}
+#dhearts{font-family:var(--body);font-size:12px;color:#f08aa0;white-space:nowrap}
+#dtext{font-size:16px;line-height:1.45;margin-top:4px;min-height:70px;-webkit-user-select:none;user-select:none}
+#dmore{font-size:12px;color:var(--dim);text-align:right}
+#choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+#choices button{text-align:left;line-height:1.3}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:80%;display:flex;flex-direction:column;border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+#sheet header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:2px solid var(--edge)}
+#sheet header h2{margin:0;font-family:var(--disp);font-size:20px;font-weight:700}
+#sheetbody{overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--steel3)}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;font-size:15px}
+.row small{color:var(--dim);display:block;font-size:13px;line-height:1.35}
+.row canvas{flex:none}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.slot{aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;padding:0;min-height:0}
+.slot canvas{width:70%;height:70%}
+.slot span{position:absolute;right:4px;bottom:2px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.slot.on{box-shadow:inset 0 0 0 2px var(--amber)}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{flex:1}
+.tabs button.on{background:#56642f}
+.cost{font-size:12px;color:var(--amber)}
+.cost.no{color:#d9867a}
+.muted{color:var(--dim);font-size:13px;line-height:1.4}
+h3.sec{font-family:var(--disp);font-size:15px;color:var(--amber);margin:14px 0 2px}
+input[type=range]{width:100%;accent-color:var(--amber);height:34px}
+#tip{position:absolute;max-width:240px;padding:8px 10px;font-size:13px;line-height:1.35;pointer-events:none;z-index:5}
+#fade{position:absolute;inset:0;background:#0b0a09;opacity:0;pointer-events:none;transition:opacity .5s;z-index:6}
+#fade.on{opacity:1;pointer-events:auto}
+#card{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);padding:16px;z-index:7;max-height:86%;overflow-y:auto}
+#card h2{margin:0 0 6px;font-family:var(--disp);font-size:24px}
+#card ul{margin:8px 0 14px;padding-left:18px;line-height:1.5}
+#card .radio{border-left:3px solid var(--amber);padding-left:10px;color:var(--amber);font-style:italic;margin:10px 0 14px;line-height:1.45}
+#card .btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#coach{position:absolute;left:12px;right:64px;top:calc(140px + env(safe-area-inset-top,0px));padding:10px 12px;font-size:14px;line-height:1.4;border-left:4px solid var(--amber)}
+#coach .x{display:block;margin-top:6px;font-size:12px;color:var(--dim)}
+#coach.covered{display:none}
+#app.inruin #goal,#app.inruin #side,#app.inruin #tools{display:none}
+#app.placing #toasts{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+#app.inruin #toasts{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+</style>
+<div id="coach" class="plate hidden"></div>
+<div id="dialog" class="plate hidden">
+  <div class="top"><canvas id="portrait" class="px" width="64" height="64"></canvas>
+    <div style="flex:1;min-width:0"><div id="dname"><span id="dwho"></span><span id="dhearts"></span></div><div id="dtext"></div></div></div>
+  <div id="dmore">tap to continue</div>
+  <div id="choices"></div>
+</div>
+<div id="sheet" class="plate hidden"><header><h2 id="sheettitle"></h2><button id="sheetx" aria-label="Close">Close</button></header><div id="sheetbody"></div></div>
+<div id="tip" class="plate hidden"></div>
+<div id="fade"></div>
+<div id="card" class="plate hidden"></div>
+
+<style>
+#title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(56px + env(safe-area-inset-top,0px)) 20px calc(28px + env(safe-area-inset-bottom,0px));background:rgba(18,14,12,.45);z-index:8}
+#title h1{font-family:var(--disp);font-size:52px;margin:0;letter-spacing:.03em;color:#f1e7cf;text-shadow:0 4px 0 #1a120d;line-height:1}
+#title h1 span{color:var(--green)}
+#title .msg{margin-top:12px;font-size:15px;color:var(--amber);text-align:center;min-height:44px;line-height:1.45;text-shadow:0 2px 0 #000}
+#title .btns{width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px}
+#title .btns button{min-height:52px;font-size:17px}
+#creator{position:absolute;inset:0;z-index:9;background:#1b1917;overflow-y:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px));touch-action:pan-y}
+#creator h2{font-family:var(--disp);margin:4px 0 10px;font-size:26px}
+#creator label{display:block;font-size:13px;color:var(--dim);margin:12px 0 6px}
+#creator input[type=text]{width:100%;font:inherit;font-size:17px;padding:10px 12px;border-radius:8px;border:2px solid var(--edge);background:var(--steel);color:var(--text)}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;padding:0;min-height:44px}
+.sw button.txt{width:auto;padding:0 12px}
+.sw button.on{box-shadow:inset 0 0 0 3px var(--amber),0 2px 0 var(--edge)}
+#preview{display:flex;gap:14px;align-items:flex-end;justify-content:center;padding:8px}
+</style>
+<div id="title">
+  <div style="text-align:center"><h1>After<span>green</span></h1><div class="msg" id="titlemsg"></div></div>
+  <div class="btns"><button id="continue" class="go hidden">Continue</button><button id="newgame">New game</button></div>
+</div>
+<div id="creator" class="hidden">
+  <h2>Who answered the broadcast?</h2>
+  <div id="preview"><canvas id="pv" class="px" width="96" height="48" style="width:192px;height:96px"></canvas><canvas id="pvp" class="px" width="64" height="64" style="width:96px;height:96px"></canvas></div>
+  <label for="pname">Name</label><input id="pname" type="text" maxlength="14" autocomplete="off" value="Sam">
+  <label>Skin</label><div class="sw" id="sw-skin"></div>
+  <label>Hair style</label><div class="sw" id="sw-style"></div>
+  <label>Hair color</label><div class="sw" id="sw-hair"></div>
+  <label>Jacket</label><div class="sw" id="sw-coat"></div>
+  <label>Your dog's name</label><input id="dname2" type="text" maxlength="14" autocomplete="off" value="Biscuit">
+  <div style="display:flex;gap:10px;margin-top:18px"><button id="cback">Back</button><button id="cstart" class="go" style="flex:1">Walk into the valley</button></div>
+</div>
+</div>
+<script>
+(function(){
+'use strict';
