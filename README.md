@@ -15,6 +15,16 @@ Open http://localhost:8000. To play on a phone on the same Wi-Fi, open `http://<
 
 `dist/` is a plain static site, so any static host works. Outside claude.ai, progress saves in the browser only.
 
+## Play it as an app
+
+Every push to `main` builds the game and deploys it to GitHub Pages:
+**https://bananasfester.github.io/Aftergreen/**
+
+Open that on a phone and add it to the home screen (iPhone Safari: Share, then Add to Home Screen.
+Chrome on Android: the menu, then Install app or Add to home screen). It opens full screen with its own
+icon, keeps your save in the browser and plays offline once it has loaded. A new deploy reaches installed
+copies the next time they open while online.
+
 ## Check your changes
 
 Needs Node and Chrome (or Playwright's Chromium).
@@ -28,6 +38,7 @@ npm run check                # build, syntax, undeclared or duplicate names
 python3 tests/play.py        # opening: character, clearing, planting, sleeping
 python3 tests/deep.py        # neighbors, courting, meals, ruins, building, save
 python3 tests/audio.py       # music and sound effects
+python3 tests/app.py         # install as an app: manifest, icons, offline play
 ```
 
 The other scripts in `tests/` cover account saving, placing decorations, farming pace and screenshots. Screenshots land in `tests/shots/`.
@@ -50,7 +61,9 @@ python3 tools/audio/sfx.py assets/sfx.json
 |---|---|
 | `src/` | The game, joined in filename order into one HTML file |
 | `assets/` | Six music tracks and the sound effects pack |
-| `tools/` | Build script and audio scripts |
+| `assets/app/` | The installable app: icon (SVG and rendered PNGs), web manifest, offline service worker |
+| `tools/` | Build script, audio scripts, and `icons.py`, which renders the icon PNGs from `assets/app/icon.svg` |
+| `.github/workflows/pages.yml` | Runs the quick checks, builds and deploys to GitHub Pages on every push to `main` |
 | `tests/` | Browser tests at phone size |
 | `CLAUDE.md` | Notes for Claude Code: design choices, conventions, open items |
 

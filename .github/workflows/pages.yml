@@ -1,0 +1,50 @@
+# Build Aftergreen and publish it to GitHub Pages on every push to main (or by hand from the Actions tab).
+# The quick checks (build, syntax, undeclared or duplicate names) must pass first; the browser tests stay local.
+# One-time setup: repo Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build and run the quick checks
+        run: npm run check
+      - name: Gather the files players load
+        run: |
+          mkdir _site
+          cp -r dist/index.html dist/sw.js dist/manifest.webmanifest dist/sfx.json dist/icons dist/music _site/
+          du -sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

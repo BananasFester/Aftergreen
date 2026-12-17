@@ -7,7 +7,7 @@ const code = fs.readFileSync(process.argv[2], 'utf8');
 const ast = acorn.parse(code, { ecmaVersion: 2020, ranges: true, locations: true });
 const mgr = eslintScope.analyze(ast, { ecmaVersion: 2020 });
 const known = new Set(('window document localStorage Math Date JSON Object Array String Number Boolean Uint8Array Uint32Array Int32Array Float32Array Float64Array ' +
-  'setTimeout clearTimeout setInterval requestAnimationFrame Audio atob btoa fetch Promise console parseInt parseFloat isNaN Infinity NaN undefined arguments eval').split(' '));
+  'setTimeout clearTimeout setInterval requestAnimationFrame navigator Audio atob btoa fetch Promise console parseInt parseFloat isNaN Infinity NaN undefined arguments eval').split(' '));
 const bad = new Map();
 for (const ref of mgr.globalScope.through) {
   const n = ref.identifier.name;
@@ -23,3 +23,4 @@ for (const v of fnScope.variables) {
   if (v.defs.length > 1 && fnDefs === 0) { console.log('REDECLARED', v.name, v.defs.map(d => d.name.loc.start.line).join(',')); dups++; }
 }
 console.log('undeclared:', bad.size, 'duplicates:', dups);
+if (bad.size || dups) process.exit(1);

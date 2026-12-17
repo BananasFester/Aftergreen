@@ -19,6 +19,7 @@ npm run check            # run after any change in src/
 python3 tests/play.py    # opening flow
 python3 tests/deep.py    # most of the game, including save and reload
 python3 tests/audio.py   # run after audio changes
+python3 tests/app.py     # installable app: manifest, icons, service worker, offline start
 python3 tests/cloud.py   # account save against a mock of window.claude
 python3 tests/place.py   # placing decorations
 python3 tests/balance.py # 50-day farming bot
@@ -57,6 +58,16 @@ Conventions:
 ## Saves
 
 `localStorage` key `aftergreen-save-v1`; state has `v: 1` and `deserialize` rejects anything else. When you add state, give old saves a default so they still load. The account save uses `window.claude`, which exists only when published as a claude.ai artifact. It must never write before a confirmed read.
+
+## GitHub Pages and the app
+
+`.github/workflows/pages.yml` runs `npm run check` and deploys on every push to `main`
+(https://bananasfester.github.io/Aftergreen/). There the game installs as an app (Add to Home Screen)
+and plays offline: `registerApp()` in `13_main` registers `sw.js`, skipping frames such as the artifact
+and `test.html`. `tools/build.py` stamps `sw.js` with a hash of everything shipped, so each deploy refreshes
+installed copies. When the page starts loading a new file, add it to `shipped` in `tools/build.py` and to the
+`cp` line in the workflow. The Google Fonts are cached on first load in their own cache. The icon is drawn in
+`assets/app/icon.svg`; `python3 tools/icons.py` renders the PNGs, which are committed.
 
 ## Audio
 

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Aftergreen app icon: one green sprout out of cracked dust, ruins on a rust dusk behind it.
+       Full-bleed square so it also works as a maskable icon; the sprout sits inside the central safe circle.
+       Render with tools/icons.py. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#241d1a"/>
+      <stop offset="0.45" stop-color="#6b3a26"/>
+      <stop offset="0.66" stop-color="#bf6339"/>
+    </linearGradient>
+    <linearGradient id="dust" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a4a3a"/>
+      <stop offset="1" stop-color="#2e2620"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#sky)"/>
+  <!-- low sun behind the ruins -->
+  <circle cx="256" cy="318" r="92" fill="#f2b447" opacity="0.9"/>
+  <!-- broken skyline -->
+  <path fill="#22282a" d="M0 300 L40 300 L40 252 L62 252 L62 236 L84 236 L84 290 L112 290 L112 262 L124 270 L138 258 L138 304
+    L176 304 L176 280 L196 280 L196 300 L318 300 L318 268 L334 268 L334 226 L352 214 L372 226 L372 296 L400 296 L400 258
+    L418 248 L430 262 L430 240 L452 240 L452 300 L478 300 L478 274 L512 274 L512 340 L0 340 Z"/>
+  <!-- cracked ground -->
+  <path d="M0 328 Q256 300 512 328 L512 512 L0 512 Z" fill="url(#dust)"/>
+  <g fill="none" stroke="#14110f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 402 L214 430 L196 470 M214 430 L160 438 L110 476"/>
+    <path d="M256 402 L300 424 L330 466 M300 424 L360 420 L420 452"/>
+    <path d="M60 360 L96 376 L82 404 M452 364 L420 380 L436 400"/>
+  </g>
+  <!-- the sprout -->
+  <g stroke="#10100f" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="256" cy="402" rx="54" ry="15" fill="#3f5a2a"/>
+    <path d="M250 400 C246 350 262 300 254 236 L266 236 C272 300 258 350 264 400 Z" fill="#6e9a3c"/>
+    <path d="M256 300 C220 306 170 288 150 230 C204 218 246 246 256 300 Z" fill="#a2d160"/>
+    <path d="M258 262 C292 268 350 248 366 180 C306 174 266 210 258 262 Z" fill="#a2d160"/>
+  </g>
+  <g fill="none" stroke="#6e9a3c" stroke-width="6" stroke-linecap="round">
+    <path d="M246 292 C222 280 196 264 176 240"/>
+    <path d="M266 254 C292 240 318 220 344 192"/>
+  </g>
+</svg>

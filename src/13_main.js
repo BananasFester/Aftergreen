@@ -216,6 +216,16 @@ function boot(data) {
   if (restored) { G = restored; startGame(false); } else showTitle();
   initCloud().then(titleSaveState);
   requestAnimationFrame(frame);
+  registerApp();
+}
+/* On the web (GitHub Pages) the game installs as an app and keeps playing offline.
+   Skipped inside a frame (the Claude artifact) and on the test page, which the browser tests reload often. */
+function registerApp() {
+  try {
+    if (!navigator.serviceWorker || window.top !== window.self || !/^https?:$/.test(window.location.protocol)) return;
+    if (/test\.html$/.test(window.location.pathname)) return;
+    navigator.serviceWorker.register('sw.js').catch(function () { /* plays online only */ });
+  } catch (e) { /* plays online only */ }
 }
 function start() {
   var hot = window.claude && window.claude.hot;
