@@ -167,8 +167,9 @@ function wire() {
 function events() {
   if (R || paused() || placing) return;
   if (!G.dog && (G.stats.cleared || 0) >= 3 && !queue.length) dogArrives();
-  if (G.min >= 1020 && G.flags.late !== G.day) { G.flags.late = G.day; toast("It's very late. Get to the shack."); }
-  if (G.min >= 720 && G.built.fire && !G.flags.supper && PIDS.some(function (id) { return G.npc[id].here; })) { G.flags.supper = 1; toast('Evening. Tap the fire to share a meal.'); }
+  if (G.min >= 1020 && G.flags.late !== G.day) { G.flags.late = G.day; toast("It's very late. Get home to bed."); }
+  if (G.min >= 720 && G.built.fire && !G.flags.supper && PIDS.some(function (id) { return G.npc[id].here; })) { G.flags.supper = 1; toast('Evening. Tap the fire on Harlow Street to share a meal.'); }
+  eventsTick();
   if (!G.seen.ripe && Object.keys(G.plots).some(function (k) { return G.plots[k].r; })) coachOn('ripe');
 }
 function step(dt) {
@@ -209,7 +210,7 @@ function boot(data) {
   resize();
   makeTextures();
   makeArt();
-  buildTerrain();
+  setZoneGeometry('home');
   wire();
   loadSfxPack();
   var restored = data && data.save ? deserialize(data.save) : null;

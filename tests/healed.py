@@ -19,15 +19,15 @@ async def main():
         await tap_dialog_through(page)
         for days in (12, 40):
             await ev(page, BOT + "(%d, 0.6, 8)" % days)
-            await ev(page, "G.built={radio:true,fire:true,pump:true,home:true}; G.npc.juniper.here=true; G.dog={x:0,y:0}; placeAt(G.dog,21,26); ['juniper'].forEach(function(id){placeAt(G.npc[id],23,28)}); G.stats.cleared=20; G.goal=10; G.min=240; G.weather='clear'; refreshSolid(); updateGreen(); markAllDirty(); chunks=[]; startGame(false); $('toasts').textContent=''; coachQueue=[]; $('coach').classList.add('hidden')")
+            await ev(page, "G.built={radio:true,fire:true,pump:true,home:true}; G.npc.juniper.here=true; G.dog={x:0,y:0}; placeXY(G.dog,18,20); G.stats.cleared=20; G.goal=10; G.min=240; G.weather='clear'; refreshSolid(); updateGreen(); markAllDirty(); chunks=[]; startGame(false); $('toasts').textContent=''; coachQueue=[]; $('coach').classList.add('hidden')")
             for k, name in ((4, "a"), (2, "b")):
-                await ev(page, "cam.k=%d; cam.free=true; cam.x=20*TS-cvs.width/cam.k/2; cam.y=29*TS-cvs.height/cam.k/2; clampCam()" % k)
+                await ev(page, "cam.k=%d; cam.free=true; cam.x=18*TS-cvs.width/cam.k/2; cam.y=22*TS-cvs.height/cam.k/2; clampCam()" % k)
                 await page.wait_for_timeout(700)
                 await ev(page, "$('toasts').textContent=''")
                 await shot(page, "50_healed%d_%s" % (days, name))
             print(days, await ev(page, "G.green"))
         # night and weather looks
-        await ev(page, "G.min=900; cam.k=4; cam.free=true; cam.x=20*TS-cvs.width/cam.k/2; cam.y=28*TS-cvs.height/cam.k/2; clampCam(); G.decor[idx(18,27)]='lamp'; G.decor[idx(23,26)]='lamp'; markAllDirty()")
+        await ev(page, "G.min=900; cam.k=4; cam.free=true; cam.x=18*TS-cvs.width/cam.k/2; cam.y=20*TS-cvs.height/cam.k/2; clampCam(); G.decor[idx(13,20)]='lamp'; G.decor[idx(21,20)]='lamp'; markAllDirty()")
         await page.wait_for_timeout(700)
         await shot(page, "51_night")
         for w in ("rain", "dust", "acid"):

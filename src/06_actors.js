@@ -4,7 +4,7 @@ var queue = [];
 var floats = [], parts = [], shakes = {};
 var npcRun = {};
 var dogRun = { moving: false, dist: 0, idle: 0, dir: 2 };
-var ACT_TIME = { till: 0.26, plant: 0.22, water: 0.22, harvest: 0.22, hit: 0.32, use: 0.02, talk: 0.02, pet: 0.02 };
+var ACT_TIME = { till: 0.26, plant: 0.22, water: 0.22, harvest: 0.22, hit: 0.32, use: 0.02, talk: 0.02, pet: 0.02, pick: 0.3, fish: 1.6, visit: 0.02 };
 
 function playerTile() { return [Math.floor(G.px / TS), Math.floor((G.py - 4) / TS)]; }
 function actorTile(a) { return [Math.floor(a.x / TS), Math.floor((a.y - 4) / TS)]; }
@@ -33,7 +33,9 @@ function spend(e) {
 function taskGoals(t) {
   if (t.kind === 'walk') return passable(t.tx, t.ty) ? [[t.tx, t.ty]] : reachTiles(t.tx, t.ty, 1, 1, false);
   if (t.kind === 'use') return reachTiles(t.s.x, t.s.y, t.s.w, t.s.h, false);
-  if (t.kind === 'talk') { var nt = actorTile(G.npc[t.id]); return reachTiles(nt[0], nt[1], 1, 1, true); }
+  if (t.kind === 'talk') { if (!npcHere(t.id)) return null; var nt = actorTile(G.npc[t.id]); return reachTiles(nt[0], nt[1], 1, 1, true); }
+  if (t.kind === 'visit') { var vt = actorTile(t.v); return reachTiles(vt[0], vt[1], 1, 1, true); }
+  if (t.kind === 'fish') return reachTiles(t.s.x, t.s.y, t.s.w, t.s.h, false);
   if (t.kind === 'pet') { if (!G.dog) return null; var dt = actorTile(G.dog); return reachTiles(dt[0], dt[1], 1, 1, true); }
   return reachTiles(t.tx, t.ty, 1, 1, !G.objs[idx(t.tx, t.ty)]);
 }
@@ -56,7 +58,8 @@ function canDo(t) {
     return true;
   }
   if (t.kind === 'harvest') return !!(pl && pl.r);
-  if (t.kind === 'hit') return !!G.objs[i] && G.objs[i][0] !== OBJ.TREE;
+  if (t.kind === 'hit') return !!G.objs[i] && G.objs[i][0] !== OBJ.TREE && G.objs[i][0] !== OBJ.BUSH;
+  if (t.kind === 'pick') return !!G.objs[i] && G.objs[i][0] === OBJ.BUSH;
   return true;
 }
 function dropKind(k) { for (var i = queue.length - 1; i >= 0; i--) if (queue[i].kind === k) queue.splice(i, 1); }
@@ -73,8 +76,9 @@ function startTask(t) {
   }
   if (t.kind === 'walk') { queue.shift(); return; }
   var fx = t.tx, fy = t.ty;
-  if (t.kind === 'use') { fx = t.s.x + (t.s.w - 1) / 2; fy = t.s.y + (t.s.h - 1) / 2; }
+  if (t.kind === 'use' || t.kind === 'fish') { fx = t.s.x + (t.s.w - 1) / 2; fy = t.s.y + (t.s.h - 1) / 2; }
   if (t.kind === 'talk') { var nt = actorTile(G.npc[t.id]); fx = nt[0]; fy = nt[1]; }
+  if (t.kind === 'visit') { var vt = actorTile(t.v); fx = vt[0]; fy = vt[1]; }
   if (t.kind === 'pet') { var dt = actorTile(G.dog); fx = dt[0]; fy = dt[1]; }
   if (fx !== pt[0] || fy !== pt[1]) G.dir = dirOf(fx - pt[0], fy - pt[1]);
   P.act = t;
@@ -119,6 +123,14 @@ function finishTask(t) {
     talkTo(t.id);
   } else if (t.kind === 'pet') {
     petDog();
+  } else if (t.kind === 'pick') {
+    var b = G.objs[i];
+    if (b[1] && spend(1)) { b[1] = 0; sfx('harvest'); puff(wx, wy - 10, '#a2486a', 8); loot([['berries', 2 + (Math.random() < 0.4 ? 1 : 0)]], wx, wy); stat('foraged'); }
+    else if (!b[1]) toast('Picked clean. It fruits again in a day or two.');
+  } else if (t.kind === 'fish') {
+    fishCatch(t.s);
+  } else if (t.kind === 'visit') {
+    talkVisitor(t.v);
   }
   if (!keep && queue[0] === t) queue.shift();
 }
@@ -176,7 +188,8 @@ function updatePlayer(dt) {
     if (s !== P.step) { P.step = s; sfx('step', { vol: 0.5 }); }
     return;
   }
-  if (queue.length) startTask(queue[0]);
+  if (queue.length) { startTask(queue[0]); return; }
+  if (!G.demo && !fading && exitAt[idx(playerTile()[0], playerTile()[1])]) takeExit();
 }
 
 /* ---------- taps and painting ---------- */
@@ -185,14 +198,20 @@ function alphaAt(cv, x, y) {
   return cv.getContext('2d').getImageData(x | 0, y | 0, 1, 1).data[3];
 }
 function structBox(s) {
-  var cv = structSprite(s.id, structState(s.id));
+  var cv = spriteFor(s);
   return { cv: cv, x: Math.round(s.x * TS + s.w * TS / 2 - cv.width / 2), y: (s.y + s.h) * TS - cv.height };
 }
 function structState(id) {
   if (id === 'shack') return G.built.home ? 'cozy' : (G.day >= 4 ? 'patched' : 'broken');
   if (id === 'radio') return G.built.radio ? 'fixed' : 'broken';
   if (id === 'pump') return G.built.pump ? 'fixed' : 'broken';
+  if (id === 'rig') return G.built.rig ? 'fixed' : 'broken';
+  if (id === 'slamp') return G.flags.lights ? 'lit' : 'dark';
   return '';
+}
+function houseState(s) {
+  if (!s.who || !G.npc[s.who] || !G.npc[s.who].here) return 'boarded';
+  return s.proj && G.built[s.proj] ? 'built' : 'lived';
 }
 function structHit(wx, wy) {
   var tx = Math.floor(wx / TS), ty = Math.floor(wy / TS);
@@ -226,17 +245,21 @@ function tapAt(wx, wy) {
   for (k = 0; k < PIDS.length; k++) {
     id = PIDS[k];
     var n = G.npc[id];
-    if (n.here && Math.abs(wx - n.x) < 17 && wy > n.y - 40 && wy < n.y + 8) { queue.push({ kind: 'talk', id: id }); return; }
+    if (npcHere(id) && Math.abs(wx - n.x) < 17 && wy > n.y - 40 && wy < n.y + 8) { queue.push({ kind: 'talk', id: id }); return; }
   }
+  var vis = visitorsHere();
+  for (k = 0; k < vis.length; k++) if (Math.abs(wx - vis[k].x) < 17 && wy > vis[k].y - 40 && wy < vis[k].y + 8) { queue.push({ kind: 'visit', v: vis[k] }); return; }
   if (G.dog && Math.abs(wx - G.dog.x) < 17 && wy > G.dog.y - 24 && wy < G.dog.y + 6) { queue.push({ kind: 'pet' }); return; }
   var s = structHit(wx, wy);
-  if (s) { queue.push({ kind: 'use', s: s }); return; }
+  if (s) { queue.push({ kind: s.id === 'dock' || s.id === 'rock' ? 'fish' : 'use', s: s }); return; }
   var i = idx(tx, ty), pl = G.plots[i];
+  if (exitAt[i]) { queue.push({ kind: 'walk', tx: tx, ty: ty }); return; }
   if (pl && pl.r) { queue.push({ kind: 'harvest', tx: tx, ty: ty }); return; }
   var oh = objHit(wx, wy);
   if (oh) {
     var o = G.objs[idx(oh[0], oh[1])];
     if (o[0] === OBJ.TREE) { toast('A living tree. Leave it be.'); queue.push({ kind: 'walk', tx: oh[0], ty: oh[1] }); return; }
+    if (o[0] === OBJ.BUSH) { queue.push({ kind: 'pick', tx: oh[0], ty: oh[1] }); return; }
     queue.push({ kind: 'hit', tx: oh[0], ty: oh[1] }); return;
   }
   if (G.tool === 'hoe' && canTill(i)) { queue.push({ kind: 'till', tx: tx, ty: ty }); return; }
@@ -246,6 +269,7 @@ function tapAt(wx, wy) {
     var c = CROPS[pl.c];
     toast(c.n + ': ' + pl.a + '/' + c.days + ' days. ' + (pl.w ? 'Watered.' : 'Needs water.') + ' Soil ' + G.tox[i] + '% toxic.');
   } else if (G.tool === 'hand' && farmable[i] && !pl) toastOnce('soil' + (G.tox[i] >> 4), 'Soil here is ' + G.tox[i] + '% toxic.');
+  else if (G.tool !== 'hand' && !ZONE.farm && !ZONE.indoor) toastOnce('nofarm', 'Farming happens back on the homestead. Here you can clear junk for scrap and wood.');
   queue.push({ kind: 'walk', tx: tx, ty: ty });
 }
 /* drag with a tool: add a tile to the queue */
@@ -265,43 +289,63 @@ function paintAt(tx, ty) {
 
 /* ---------- neighbors ---------- */
 function npcTarget(id) {
-  var n = G.npc[id];
-  if (G.min < 600) {
-    if (id === 'juniper' && G.built.clinic) return CLINIC_SPOT;
-    if (id === 'cal' && G.built.shop) return SHOP_SPOT;
-    if (id === 'nettie' && G.built.shed) return SHED_SPOT;
+  var n = G.npc[id], m = G.min, ev = eventSpot(id);
+  if (ev) return ev;
+  if (n.partner) {
+    if (G.built.home && (m >= 900 || m < 60)) return { z: 'home_in', x: 4, y: 5 };
+    if (m >= 420 && m < 560) return { z: 'home', x: 18, y: 20 };
   }
-  if (n.partner && G.built.home && G.min >= 780) return [18, 26];
-  if (n.partner && G.min >= 420 && G.min < 560) return [23, 27];
   var sch = SCHEDULE[id], t = sch[0];
-  for (var i = 0; i < sch.length; i++) if (sch[i][0] <= G.min) t = sch[i];
-  return [t[1], t[2]];
+  for (var i = 0; i < sch.length; i++) if (sch[i][0] <= m) t = sch[i];
+  /* Theo keeps to the creek until he trusts you */
+  if (id === 'theo' && hearts('theo') < 2 && !G.built.bridge && t[1] !== 'creek' && t[1] !== 'theo_in') return { z: 'creek', x: 27, y: 16 };
+  return { z: t[1], x: t[2], y: t[3] };
 }
 function placeAt(a, tx, ty) { var p = nodePx(idx(tx, ty)); a.x = p[0]; a.y = p[1]; }
 function updateNpcs(dt) {
   PIDS.forEach(function (id) {
     var n = G.npc[id];
     if (!n.here) return;
-    var R = npcRun[id] || (npcRun[id] = { path: [], key: '', dist: 0, moving: false });
-    var held = queue.some(function (q) { return q.kind === 'talk' && q.id === id; });
-    var target = npcTarget(id), key = target[0] + ',' + target[1];
-    if (key !== R.key) {
-      R.key = key;
-      var from = actorTile(n), path = findPath(from[0], from[1], [target]);
-      if (path === null) { placeAt(n, target[0], target[1]); path = []; }
-      R.path = path;
+    var tg = npcTarget(id);
+    if (n.zone !== tg.z) {
+      var hop = nextHop(n.zone, tg.z);
+      if (!hop) { n.zone = tg.z; placeXY(n, tg.x, tg.y); return; }
+      if (n.zone !== Z) {
+        /* out of sight: a few minutes per leg of the walk */
+        if (!n.hopT) n.hopT = G.min + 6;
+        if (G.min >= n.hopT) { hopNpc(id, hop); if (n.zone === Z) npcRun[id] = null; }
+        return;
+      }
+      var link = linkTo(n.zone, hop);
+      walkNpc(id, n, link.at, dt, function () { hopNpc(id, hop); });
+      return;
     }
-    R.moving = false;
-    if (!held && R.path.length) {
-      var spd = 58 * dt;
-      var p = nodePx(R.path[0]), dx = p[0] - n.x, dy = p[1] - n.y, d = Math.sqrt(dx * dx + dy * dy);
-      if (d <= spd) { n.x = p[0]; n.y = p[1]; R.path.shift(); } else { n.x += dx / d * spd; n.y += dy / d * spd; }
-      n.dir = dirOf(dx, dy); R.dist += spd; R.moving = true;
-    } else {
-      var px = G.px - n.x, py = G.py - n.y;
-      n.dir = (held || px * px + py * py < 64 * 64) ? dirOf(px, py) : 0;
-    }
+    if (n.zone !== Z) { n.hopT = 0; return; }
+    walkNpc(id, n, [tg.x, tg.y], dt, null);
   });
+}
+function walkNpc(id, n, target, dt, arrived) {
+  var R = npcRun[id] || (npcRun[id] = { path: [], key: '', dist: 0, moving: false });
+  var held = queue.some(function (q) { return q.kind === 'talk' && q.id === id; });
+  var key = target[0] + ',' + target[1];
+  if (key !== R.key) {
+    R.key = key;
+    var from = actorTile(n), path = findPath(from[0], from[1], [target]);
+    if (path === null) { placeAt(n, target[0], target[1]); path = []; }
+    R.path = path;
+  }
+  R.moving = false;
+  if (!held && R.path.length) {
+    var spd = 58 * dt;
+    var p = nodePx(R.path[0]), dx = p[0] - n.x, dy = p[1] - n.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d <= spd) { n.x = p[0]; n.y = p[1]; R.path.shift(); } else { n.x += dx / d * spd; n.y += dy / d * spd; }
+    n.dir = dirOf(dx, dy); R.dist += spd; R.moving = true;
+  } else if (!held && arrived) {
+    arrived();
+  } else {
+    var px = G.px - n.x, py = G.py - n.y;
+    n.dir = (held || px * px + py * py < 64 * 64) ? dirOf(px, py) : 0;
+  }
 }
 
 /* ---------- dog ---------- */

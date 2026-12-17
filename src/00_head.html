@@ -43,6 +43,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #clock{min-width:104px}
 #clock .d{font-family:var(--disp);font-size:17px;line-height:1.1;display:flex;align-items:center;gap:6px}
 #clock .t{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#clock .w{font-size:12px;color:var(--gold,#f2d27a);max-width:132px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sig{flex:0 1 190px}
 #sig .l{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
 #sig .l b{color:var(--green);font-variant-numeric:tabular-nums}
@@ -69,7 +70,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div id="hud" class="hidden">
-  <div id="clock" class="plate"><div class="d"><canvas id="wx" class="px" width="16" height="16" style="width:18px;height:18px"></canvas><span id="day">Day 1</span></div><div class="t" id="time">6:00 am</div></div>
+  <div id="clock" class="plate"><div class="d"><canvas id="wx" class="px" width="16" height="16" style="width:18px;height:18px"></canvas><span id="day">Day 1</span></div><div class="t" id="time">6:00 am</div><div class="w" id="where"></div></div>
   <div id="sig" class="plate"><div class="l"><span>Valley green</span><b id="pct">0%</b></div><div class="meter"><i id="pctbar"></i></div>
     <div id="energy"><span>Energy</span><div class="meter"><i id="enbar"></i></div></div>
     <div id="hpbar" class="hidden"><span>Health</span><div class="meter"><i id="hpfill"></i></div></div>

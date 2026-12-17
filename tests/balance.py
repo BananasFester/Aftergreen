@@ -7,10 +7,10 @@ from playwright.async_api import async_playwright
 
 BOT = r"""
 (function (days, share, pumpDay) {
-  G = newState(look, 'Bot', 'Rex'); refreshSolid();
+  G = newState(look, 'Bot', 'Rex'); useZone('home');
   var order = [];
   for (var i = 0; i < NT; i++) if (farmable[i]) order.push(i);
-  order.sort(function (a, b) { function d(i) { var x = i % MW, y = (i / MW) | 0; return Math.max(Math.abs(x - 19), Math.abs(y - 30)); } return d(a) - d(b) || a - b; });
+  order.sort(function (a, b) { function d(i) { var x = i % MW, y = (i / MW) | 0; return Math.max(Math.abs(x - 17), Math.abs(y - 22)); } return d(a) - d(b) || a - b; });
   var out = [], planted = 0, dry = 0;
   for (var day = 1; day <= days; day++) {
     if (day === pumpDay) { G.built.pump = true; }

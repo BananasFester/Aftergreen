@@ -99,7 +99,7 @@ async def main():
         await shot(page, "04_start")
         print("state", await ev(page, "JSON.stringify({day:G.day,green:G.green,farm:farmCount,pt:playerTile(),k:cam.k,dpr:DPR})"))
         # clear the debris nearest the shack
-        for tx, ty in [(17, 26), (24, 26), (16, 24), (25, 25)]:
+        for tx, ty in [(14, 20), (19, 20), (13, 22), (20, 22)]:
             await tap_tile(page, tx, ty)
             await page.wait_for_timeout(4300)
         await shot(page, "05_cleared")
@@ -147,7 +147,11 @@ async def main():
         await page.wait_for_timeout(1600)
         await shot(page, "10_night")
         await page.locator("#card button:has-text('Get up')").click()
-        await page.wait_for_timeout(2200)
+        await page.wait_for_timeout(600)
+        await shot(page, "10b_cabin")
+        # walk out of the cabin door
+        await tap_tile(page, 5, 7)
+        await page.wait_for_timeout(3200)
         await shot(page, "11_juniper")
         await tap_dialog_through(page)
         await page.wait_for_timeout(500)

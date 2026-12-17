@@ -21,7 +21,7 @@ var DOG_SCENE = [
 var TALK = {
   juniper: {
     arrive: [
-      N("A woman with a canvas pack stops at the south gate and looks around for a long time."),
+      N("A woman with a canvas pack comes up the road and stops at the end of your drive. She looks around for a long time."),
       S("So the voice on the radio is a real person. I half figured it was a loop nobody turned off."),
       S("I'm Juniper. I'm a medic. Or I was, back when there was a clinic to be a medic in."),
       S("When the radio said green, I was picturing... more of it.", "think"),
@@ -30,7 +30,8 @@ var TALK = {
         { t: "Honestly? It's mostly dirt.", pts: 15, flag: ["j_hope", "honest"], then: [S("Ha. Honest. I can work with honest.", "happy")] },
         { t: "Stay and help me make it true.", pts: 35, flag: ["j_hope", "together"], then: [S("...Okay. Nobody's asked me to help make anything in a long while.", "blush")] }
       ]),
-      S("I'll pitch my things by the path. If you bleed on something, tell me first.")
+      S("There's an old clinic on Harlow Street, past the lane. Sign's still up. I think I'll take it."),
+      S("If you bleed on something, come find me there. Tell me first.")
     ],
     t0: ["Eat something before you swing that hoe. Doctor's orders.", "I boiled the pond water twice. It still smells like a wet nickel.", "I keep a list of what we have. It's a very short list.", "Wash those hands. With what, I don't know. Think of something."],
     t1: ["You've got dirt on your face. No, leave it. It suits you.", "At the clinic we had one plant on the windowsill. It was plastic. We still watered it.", "I found a button today. Just a button. I'm keeping it."],
@@ -93,7 +94,7 @@ var TALK = {
         { t: "It works, though.", pts: 10, then: [S("It works today.")] },
         { t: "Are you always this charming?", pts: 20, then: [S("No. Usually worse.", "happy")] }
       ]),
-      S("I'll set up by the tower. Good signal up there. In case.")
+      S("There's a repair shop on Harlow Street with a radio aerial on the roof. I'll set up there. Good signal. In case.")
     ],
     t0: ["The pond's reading better. By reading I mean smelling.", "Don't throw that away. It's a perfectly good half of a thing.", "I fixed your bucket. It wasn't broken. Now it's better.", "If something starts ticking, come get me. If it stops ticking, also come get me."],
     t1: ["I turn the dial at night. Habit.", "Water finds the low spot. So do people, mostly. This is a good low spot.", "Machines are easy. They tell you what's wrong if you stay quiet long enough."],
@@ -144,7 +145,7 @@ var TALK = {
 
   nettie: {
     arrive: [
-      N("An old woman pulling a handcart full of clinking jars stops at the gate and sniffs the air."),
+      N("An old woman pulling a handcart full of clinking jars stops at the end of your drive and sniffs the air."),
       S("I smelled that fire from two miles off. Somebody's cooking potatoes. Somebody is under-salting them."),
       S("Nettie Harlan. I kept seeds in pickle jars through fourteen bad years. I figured they'd like to see dirt again."),
       C([
@@ -152,7 +153,7 @@ var TALK = {
         { t: "Are those seeds still good?", pts: 20, then: [S("Are you?", "think"), S("They are. So am I. Mostly.", "happy")] },
         { t: "Pull up a log.", pts: 35, then: [S("Now there's a proper welcome.", "happy")] }
       ]),
-      S("I'll take the spot that gets morning light. Don't argue, I'm old."),
+      S("I'll take the blue house on Harlow Street. The one that gets the morning light. Don't argue, I'm old."),
       N("Nettie presses a few paper twists into your hand. Moonpetal, beans and seed potatoes."),
       { give: [["s_moon", 3], ["s_bean", 4], ["s_potato", 4]] }
     ],
@@ -200,6 +201,165 @@ var TALK = {
   }
 };
 
+TALK.theo = {
+  arrive: [
+    N("A bearded man in a faded ranger's coat is sitting on the dock with a fishing line in the water. He doesn't turn around."),
+    S("You're the radio. I'd know that voice anywhere. You read the weather like it's bad news you're sorry about."),
+    S("Theo. I kept the trails up here, back when people walked them for fun."),
+    S("I've been down by this creek three years. Nobody's come this way that wasn't lost.", "think"),
+    C([
+      { t: "I'm not lost. I'm staying.", pts: 30, flag: ["t_first", "staying"], then: [S("...Huh. That's a new one.", "surprised")] },
+      { t: "Catch anything?", pts: 20, then: [S("Not yet. Never in a hurry, though. Fish can tell.", "happy")] },
+      { t: "Three years alone? Are you alright?", pts: 25, flag: ["t_first", "asked"], then: [S("Nobody's asked me that in a long time. I'm... getting there.", "sad")] }
+    ]),
+    S("The cabin up the path is mine. Come by if you like. Bring something to carve, or nothing. Both are fine.")
+  ],
+  t0: ["There's a heron that comes through at dawn. Or there used to be.", "Deadwood by the creek's good for building. The live stuff, leave it.", "Footbridge went out in a flood the first spring. Never had the wood to fix it.", "Creek's cleaner than it looks. Still boil it."],
+  t1: ["I carve birds I haven't seen in a while. So I don't forget what they look like.", "The fish are coming back. Small ones. That means the bugs are coming back.", "You walk loud. That's not a criticism. It's nice to hear someone coming."],
+  t2: ["I used to count trail markers. Now I count green things. The numbers are better.", "When you came through the woods I almost hid. Old habit. Glad I didn't.", "Sit. You don't have to talk. The creek does most of it."],
+  t3: ["I stopped carving the birds I'm missing. Started carving the ones I'm seeing.", "This valley had a name for every bend in the creek. I'm teaching them to you so they don't get lost.", "I didn't think I wanted people around. Turns out I just wanted the right ones."],
+  dust: ["Dust's hard on the fish. Hard on everything."], acid: ["Stay out of the creek today. It stings."], rain: ["Rain on the creek. Best sound there is."],
+  g1: "I saw a kingfisher this morning. Blue as anything. I sat down in the mud and just watched it.",
+  g2: "There are tadpoles in the shallows. Hundreds. I don't know why that made me cry, but it did.",
+  courting: ["I carved you something. It's a wren. It's not very good. Keep it anyway.", "Walk the creek with me? I'll show you where the kingfisher nests."],
+  partner: ["Morning. I made tea. It's pine needle. It's terrible. Drink it with me.", "I've been thinking about where to put the bird boxes. Near our window, I think."],
+  gift: { loved: "Oh. ...I don't know what to say. I'm going to keep this somewhere safe.", liked: "That's thoughtful. Thank you.", neutral: "Thanks. I'll find a use for it.", hated: "Hm. I'm sure it's useful to somebody." },
+  quest: {
+    project: "bridge",
+    ask: [S("Can I ask you something? It's a big ask.", "think"), S("The footbridge across the creek. The far bank has berry brambles, and the deep pool, where the big fish are."),
+      S("I don't have the wood or the metal to fix it. If you could get the planks together at the workbench, I'll show you where everything is over there.")],
+    built: [S("You fixed it. I walked across it four times this morning just because I could.", "happy"), S("The far bank's all yours. The berries fruit every couple of days. The big pool's past the rock.")]
+  },
+  hearts: {
+    2: [N("Theo is turning a half-carved bird over in his hands. It's missing a wing."),
+      S("This one's a mourning dove. I started it the week the ranger station closed."),
+      S("Never finished it. Couldn't decide if it was flying or falling.", "sad"),
+      C([
+        { t: "Maybe it's landing.", pts: 40, flag: ["dove", "landing"], then: [S("...Landing.", "surprised"), S("I hadn't thought of that.", "happy")] },
+        { t: "You could finish it now.", pts: 30, then: [S("Maybe. I think I'm almost ready to.")] },
+        { t: "Leave it. It's honest.", pts: 20, then: [S("Yeah. Maybe it is.")] }
+      ])],
+    4: [N("You find Theo on the dock long after dark, line in the water, not really fishing."),
+      S("The crew left in a truck. There wasn't room for everyone. I said I'd stay with the station.", "sad"),
+      S("I think I was waiting for them to come back. I think I knew they wouldn't."),
+      C([
+        { t: "You were looking after the place for them.", pts: 30, then: [S("Yeah. I suppose I was.")] },
+        { t: "You were waiting for us. You just didn't know it.", pts: 40, then: [S("...That's a kinder way to put it than I would have.", "blush")] },
+        { t: "You don't have to wait anymore.", pts: 35, then: [S("No. I don't, do I.", "happy")] }
+      ])],
+    6: [S(function (G) { return G.flags.dove === "landing" ? "I finished the dove. Landing, like you said. It's on my windowsill." : "I finished the dove. I gave it both wings. It's on my windowsill."; }, "happy"),
+      S("Every morning I look at it and think, alright. Another day. Let's go see who's at the creek.", "happy")]
+  },
+  court: { yes: [S("Me? You're sure? I'm mostly beard and bad tea.", "surprised"), S("...Yes. Of course yes.", "blush")], notYet: [S("That's kind. I'm slow at this. Give me some time to know you.", "blush")], taken: [S("I think you've already got someone. That's alright. I'm happy for you.", "sad")] },
+  promise: [S("I'm not good with words. Birds, yes. Words, no.", "think"), S("I want to wake up where you are. That's the whole thing.", "blush"),
+    C([{ t: "Then come home with me.", pts: 60, partner: true, then: [S("I'll bring the wren.", "happy")] }, { t: "I want that too.", pts: 60, partner: true, then: [S("Good. That's good. I'm going to go sit by the creek and be happy for a minute.", "happy")] }, { t: "Give me a little longer.", pts: 0, later: true, then: [S("I'm good at waiting. I'll wait for this.")] }])]
+};
+
+TALK.odette = {
+  arrive: [
+    N("A woman in a red cap is leaning in the trading post doorway with a ledger tucked under her arm."),
+    S("Well, look at that. A customer. You're the radio, aren't you? From the valley.", "surprised"),
+    S("Odette Banks. Twenty years on the long-haul routes. Parked the rig here when the fuel quit, and the rig and I have been sulking ever since."),
+    C([
+      { t: "What do you trade?", pts: 20, then: [S("A little of everything. I write it all down. Honest ledger, honest prices.", "happy")] },
+      { t: "You sound like you miss the road.", pts: 30, flag: ["o_first", "road"], then: [S("Every single day. Don't tell the rig. It already feels bad.", "think")] },
+      { t: "Come up to the valley sometime.", pts: 25, then: [S("Maybe I will. Somebody has to check your radio's telling the truth.", "happy")] }
+    ]),
+    S("Counter's inside. Bring me things, I'll be fair. And watch out for Hollis on trade days. He's honest, but he's charming.")
+  ],
+  t0: ["Every trade goes in the ledger. Even the bad ones. Especially the bad ones.", "The highway used to hum. Now it just sort of sighs.", "If you see a fuel pump assembly anywhere, I will owe you forever.", "Hollis comes every fourth morning. Have your trades ready."],
+  t1: ["I drove forty-one states. Counted every diner. Two hundred and twelve. I've been to all of them.", "The rig's name is Delphine. Don't ask. It's a long story and it's not that good.", "You're good at this. Bartering. Don't let it go to your head."],
+  t2: ["My dad drove before me. He used to say the road is the only place that doesn't lie to you.", "I eat supper with you all and I keep waiting for somebody to ask me to leave. Nobody does.", "I wrote your name in the ledger today. Not for a trade. Just so it was there."],
+  t3: ["I used to think I'd die in that cab. Now I think about planting tomatoes. Ridiculous.", "The road was where I went to be alone. I'm finding I don't want to be anymore.", "You've given me more than I've given you. My ledger says so, and my ledger doesn't lie."],
+  dust: ["Dust storms on the highway used to go on for a hundred miles. This is nothing."], acid: ["Keep the rain off your skin. Trust me."], rain: ["Rain on a tin roof. I used to pull over just to listen."],
+  g1: "Saw green out by the highway shoulder today. First green I've seen on that road in years.",
+  g2: "I put a flower in a jar on the counter. Hollis asked if I'm going soft. I said I'm going green.",
+  courting: ["I bought you something with my own ledger points. Don't get used to it.", "Ride with me. Not now. When the rig's running. Anywhere you like."],
+  partner: ["Morning, partner. And I mean the good kind.", "I balanced the ledger this morning. Everything adds up. Including us."],
+  gift: { loved: "Oh, now that's a real trade. I'm not even going to write this one down. It's just mine.", liked: "That's good. That's really good.", neutral: "Noted. Thanks.", hated: "What am I supposed to do with that? Eat it? Plant it?" },
+  quest: {
+    item: "fuelpump", project: "rig",
+    ask: [S("I'm going to ask you for something, and you're allowed to say no.", "think"), S("Delphine's fuel pump is cracked. There's a waterworks depot in the Old District. Their trucks had the same pump."),
+      S("Down on the second floor, if there's still a second floor. Bring it back and I'll get her running. She can make supply runs again.")],
+    done: [S("That's it. That's the one. Look at it. Look how ugly it is.", "happy"), S("Bring some scrap and a couple of parts to the workbench and we'll put Delphine back together.")],
+    built: [S("She runs. She actually runs.", "happy"), S("I'll do a supply run every few days. Bring back whatever I can find. First thing I find goes to you.", "blush")]
+  },
+  hearts: {
+    2: [N("Odette is sitting in the cab of the rig with the door open, the ledger on her knees."),
+      S("This book has every trade I've made since the fuel ran out. Four years of them.", "think"),
+      S("Sometimes I read it at night. It's the only proof I've had that I talked to people.", "sad"),
+      C([
+        { t: "Read me one.", pts: 35, then: [S("Day forty. Two cans of beans for a pair of boots. The boots didn't fit. Kept them anyway.", "happy")] },
+        { t: "You've got more proof now.", pts: 40, then: [S("...Yeah. I suppose I do.", "blush")] },
+        { t: "That sounds lonely.", pts: 20, then: [S("It was. It's less now.")] }
+      ])],
+    4: [N("Odette finds you at the trading post at dusk and hands you a cold drink without saying anything."),
+      S("My dad's last run was out this way. He never came back from it.", "sad"),
+      S("I think I parked the rig here because this is as far as I could follow him."),
+      C([
+        { t: "Maybe he'd be glad you stopped here.", pts: 35, then: [S("Maybe. He did like people who kept their word.")] },
+        { t: "You don't have to follow anyone anymore.", pts: 40, then: [S("No. I get to pick where I go now. That's a strange feeling.", "happy")] },
+        { t: "I'm sorry, Odette.", pts: 25, then: [S("Thanks. Me too.")] }
+      ])],
+    6: [S("I started a new ledger. Not for trades.", "happy"), S("Every good thing that happens in the valley. Somebody's got to write it down.", "happy")]
+  },
+  court: { yes: [S("Well. I didn't see that coming, and I see everything coming.", "surprised"), S("Yes. Write it down.", "blush")], notYet: [S("Let's not rush it. A good deal takes time.", "happy")], taken: [S("You've already made your deal, I think. I respect that.", "sad")] },
+  promise: [S("I'm going to be direct, because I've only got the one way of doing things.", "think"), S("I want to stop driving. For good. I want to stay with you.", "blush"),
+    C([{ t: "Then stay.", pts: 60, partner: true, then: [S("Deal. Shake on it. No, actually, come here.", "happy")] }, { t: "Nothing would make me happier.", pts: 60, partner: true, then: [S("I'm writing that down. In ink.", "happy")] }, { t: "Give me some time.", pts: 0, later: true, then: [S("I'll keep the engine warm.")] }])]
+};
+
+TALK.ines = {
+  arrive: [
+    N("A woman with a guitar case on her back and a scarf the color of rust is walking up from the south road, humming."),
+    S("I've been listening to your broadcast for a month. You hum when you read the weather. Did you know that?", "happy"),
+    S("Ines Duarte. I taught music at the school in Harlow, before. Then I played for anyone who would listen on the long walk out."),
+    C([
+      { t: "Play something for us sometime?", pts: 30, flag: ["i_first", "play"], then: [S("If there's a room for it, I'll play for anyone who'll listen.", "happy")] },
+      { t: "I don't hum.", pts: 20, then: [S("You do. It's nice. Don't stop.", "happy")] },
+      { t: "Welcome home, Ines.", pts: 35, then: [S("...Home. Yeah. I think it might be.", "blush")] }
+    ]),
+    S("I'll take the meeting hall on Harlow Street. There's a piano in there with three keys that stick. We'll get along.")
+  ],
+  t0: ["The hall's acoustics are wonderful. Also it leaks.", "I write a little every day. Not songs yet. Pieces of songs.", "Nettie hums the same four notes all day. I'm going to make them into something.", "Sing something. Anything. No? Next time."],
+  t1: ["I lost my voice for a year after the school closed. Couldn't make a sound. Then one day I could.", "Cal can't keep a beat. He doesn't know. Nobody's telling him.", "Every town I walked through had a song about it. This valley needs one."],
+  t2: ["I lost my songbook on the way here. Twenty years of songs. I keep remembering them in pieces.", "The kids I taught used to sing in rounds. I can still hear them, sometimes.", "When I play the piano in the hall, everyone on the street stops. I can see them through the window."],
+  t3: ["I wrote a song about this place. It's not done. It won't be done until the valley is.", "I used to sing to remember. Now I sing because something good happened.", "You gave this town back its music. Not me. You. I'm just playing it."],
+  dust: ["Dust is murder on a guitar. And a throat."], acid: ["Not singing outside today. The air tastes like pennies."], rain: ["Listen. The rain is keeping time."],
+  g1: "Someone was whistling in the square this morning. I don't know who. It wasn't me. That's the point.",
+  g2: "I finished the first verse of the valley song today. It's about mustard flowers. Don't laugh.",
+  courting: [], partner: [],
+  gift: { loved: "Oh! Oh, this is going in a song. You'll see.", liked: "That's lovely. Thank you.", neutral: "Thanks. I'll find a use for it.", hated: "Hm. I don't think that's for me, but thank you." },
+  quest: {
+    item: "songbook", project: "hall",
+    ask: [S("I have to ask you a favor. It's a strange one.", "think"), S("On the walk here I hid from a dust storm in the old pharmacy. I left my songbook in there. Red cover, water stains."),
+      S("It's probably still on the second floor. Twenty years of songs. If you find it, I'll fix up the hall with you and we'll have a real concert.")],
+    done: [S("My songbook. My songbook!", "surprised"), S("It's all here. Even the bad ones. Thank you. Let's fix up the hall at the workbench.", "happy")],
+    built: [S("A hall with a roof that doesn't leak, a stage, and a piano with only one sticky key.", "happy"), S("Every night's a concert now, if anyone wants one. And somebody always does.", "happy")]
+  },
+  hearts: {
+    2: [N("Ines is sitting at the piano in the hall, playing the same five notes over and over."),
+      S("It's the start of a song my students wrote. They never finished it. The school closed first.", "sad"),
+      S("I keep trying to finish it for them and it keeps coming out wrong."),
+      C([
+        { t: "Maybe it's not yours to finish.", pts: 30, then: [S("Maybe. Maybe it's just mine to keep playing.")] },
+        { t: "Finish it with us. The whole valley.", pts: 40, flag: ["song", "valley"], then: [S("...Oh. That's the answer. That was the answer the whole time.", "surprised")] },
+        { t: "Play me what you've got.", pts: 25, then: [S("Alright. It's short. Don't clap at the wrong part.", "happy")] }
+      ])],
+    4: [N("Ines finds you on Harlow Street at dusk, with her guitar on her back."),
+      S("Can I tell you something? I almost didn't come. When I heard your radio, I mean.", "think"),
+      S("I'd been walking so long I forgot how to stop. Stopping felt like giving up."),
+      C([
+        { t: "Stopping can be the brave part.", pts: 40, then: [S("Yeah. It is, isn't it. Thank you for that.", "happy")] },
+        { t: "I'm glad you stopped here.", pts: 35, then: [S("Me too. More than I know how to say. So I'll write it.", "blush")] },
+        { t: "You can always walk again. You just don't have to.", pts: 30, then: [S("That's the thing, isn't it. It's a choice now.")] }
+      ])],
+    6: [S(function (G) { return G.flags.song === "valley" ? "I finished the students' song. Everyone in the valley wrote a line. Nettie's is filthy. I kept it." : "I finished my students' song. I think they'd like it."; }, "happy"),
+      S("You're in it, by the way. Second verse. Don't let it go to your head.", "happy")]
+  },
+  court: { yes: [], notYet: [S("Flowers! Thank you. I'm not looking for that kind of love story, but I'll put these on the piano.", "happy")], taken: [] },
+  promise: null
+};
+
 var BANTER = [
   { need: ["juniper"], lines: [["juniper", "This is the first meal I've had sitting down in a week.", "happy"], ["you", "Then sit longer."], ["juniper", "Bossy. I like it.", "blush"]] },
   { need: ["cal"], lines: [["cal", "This meal has structure. I approve.", "happy"], ["you", "It's just beans."], ["cal", "Good beans are structure."]] },
@@ -209,6 +369,13 @@ var BANTER = [
   { need: ["nettie", "cal"], lines: [["nettie", "Fix my knee next."], ["cal", "Knees aren't my department."], ["nettie", "Anything with a hinge is your department.", "happy"]] },
   { need: ["nettie"], lines: [["nettie", "Walt would've burned these. You only slightly burned them.", "happy"], ["you", "High praise."]] },
   { need: ["juniper", "cal", "nettie"], lines: [["nettie", "To the valley.", "happy"], ["cal", "To water that smells like nothing."], ["juniper", "To nobody bleeding today."], ["you", "To green."]] },
+  { need: ["theo"], lines: [["theo", "I don't usually eat with people. This is nice.", "blush"], ["you", "You can come every night."], ["theo", "...I might.", "happy"]] },
+  { need: ["odette"], lines: [["odette", "Two hundred and twelve diners and this is the best meal I've had. Don't tell the diners.", "happy"]] },
+  { need: ["ines"], lines: [["ines", "Somebody hum something. No? I'll do it.", "happy"], ["you", "You always do it."], ["ines", "And I always will.", "happy"]] },
+  { need: ["theo", "nettie"], lines: [["nettie", "Theo, you've got bark in your beard."], ["theo", "It's been there since spring.", "think"], ["nettie", "Leave it, then. It suits you.", "happy"]] },
+  { need: ["odette", "cal"], lines: [["odette", "Cal, I need a fuel line looked at."], ["cal", "I fix water."], ["odette", "Fuel is just angry water."], ["cal", "...I'll look at it.", "think"]] },
+  { need: ["ines", "juniper"], lines: [["ines", "Juniper, you have a lovely voice. I've heard you singing in the clinic."], ["juniper", "I do not sing in the clinic.", "blush"], ["ines", "Every morning. Twice on Tuesdays.", "happy"]] },
+  { need: ["theo", "odette"], lines: [["odette", "Theo, how many fish today?"], ["theo", "Three."], ["odette", "I'll put it in the ledger.", "happy"], ["theo", "...Why?", "think"], ["odette", "Because it happened.", "happy"]] },
   { need: ["juniper", "cal", "nettie"], lines: [["juniper", "What's everyone's first good memory?", "think"], ["cal", "My brother letting me hold the radio."], ["nettie", "Strawberries. Warm from the sun. Walt's not even in it. Don't tell him.", "happy"]] }
 ];
 

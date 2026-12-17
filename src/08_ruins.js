@@ -8,7 +8,7 @@ function askRuin(id) {
   if (G.min > DAY_END - 150) { showCard({ title: ruinName(id), text: "It's too late to go poking around in the dark. Try tomorrow.", buttons: [['Alright', null]] }); return; }
   showCard({
     title: ruinName(id),
-    text: 'A search takes about an hour. Things nest in there. If they knock you down, you crawl home and drop some of what you found.',
+    text: 'A search takes about an hour. Things nest in there. If they knock you down, you crawl back out and drop some of what you found.',
     buttons: [['Not now', null], ['Go in', function () { enterRuin(id); }, 'go']]
   });
 }
@@ -95,8 +95,10 @@ function makeFloor(floor) {
     if (R.id === 'pharmacy' && G.npc.juniper.here && !G.built.clinic && !count('medkit')) specials.push([['medkit', 1]]);
     if (R.id === 'depot' && G.npc.cal.here && !G.built.shop && !count('binder')) specials.push([['binder', 1]]);
     if (R.id === 'depot' && G.npc.nettie.here && !G.built.shed && !count('seedjar')) specials.push([['seedjar', 1]]);
+    if (R.id === 'depot' && G.npc.odette.here && !G.built.rig && !count('fuelpump')) specials.push([['fuelpump', 1]]);
+    if (R.id === 'pharmacy' && G.npc.ines.here && !G.built.hall && !count('songbook')) specials.push([['songbook', 1]]);
   }
-  var n = Math.min(6, 2 + floor + specials.length), guard = 0;
+  var n = Math.min(7, 2 + floor + specials.length), guard = 0;
   while (R.crates.length < n && guard++ < 200) {
     var s = spots[Math.floor(rng() * spots.length)];
     if (R.crates.some(function (c) { return Math.abs(c.x - s[0]) + Math.abs(c.y - s[1]) < 3; })) continue;
@@ -239,7 +241,7 @@ function defeat() {
     leaveRuin();
     G.hp = 40; G.energy = Math.max(10, G.energy - 20); G.min += 60;
     updateHud(); updateToolbar();
-    showCard({ title: 'You crawl home', text: lost.length ? 'You dropped ' + lost.join(', ') + ' on the way out.' : 'Bruised, but you kept what you found.', buttons: [['Alright', null, 'go']] });
+    showCard({ title: 'You crawl back out', text: lost.length ? 'You dropped ' + lost.join(', ') + ' on the way out.' : 'Bruised, but you kept what you found.', buttons: [['Alright', null, 'go']] });
   });
 }
 function leaveRuin(silent) {
@@ -247,9 +249,11 @@ function leaveRuin(silent) {
   R = null;
   ruinView(false);
   floats.length = 0; parts.length = 0;
-  var d = RUIN_DOORS[id], p = nodePx(idx(d[0], d[1]));
-  G.px = p[0]; G.py = p[1]; G.dir = 0;
-  if (G.dog) placeAt(G.dog, d[0], d[1] + 1);
+  if (Z !== 'district') useZone('district');
+  G.zone = 'district';
+  var d = RUIN_DOORS[id];
+  placeXY(G, d[0], d[1]); G.dir = 0;
+  if (G.dog) placeXY(G.dog, d[0], d[1] + 1);
   snapCam();
   updateHud();
   if (!silent) saveGame();

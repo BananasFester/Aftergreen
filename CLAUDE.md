@@ -10,6 +10,7 @@ Choices already made by the owner:
 - Tone: rough but hopeful. Scarcity, scars and sad stories; no gore; fine for all ages.
 - Threats: weather and scarcity, plus light combat inside ruins only.
 - Connection: friendships and romance, and growing a community.
+- Places: the homestead is its own land now, with Harlow Street, the Old District, the creek and the trading post around it; houses have walk-in rooms. Six neighbors: Juniper, Cal, Nettie, Theo, Odette and Ines. Events: gatherings, a notice board, visitors at the post, storm nights.
 - Offered and not picked: raids on your home, a family you build, a radio mystery. Ask before adding any of these.
 
 ## Commands
@@ -20,6 +21,7 @@ python3 tests/play.py    # opening flow
 python3 tests/deep.py    # most of the game, including save and reload
 python3 tests/audio.py   # run after audio changes
 python3 tests/app.py     # installable app: manifest, icons, service worker, offline start
+python3 tests/zones.py   # places, rooms, neighbor travel, events, save and v1 migration
 python3 tests/cloud.py   # account save against a mock of window.claude
 python3 tests/place.py   # placing decorations
 python3 tests/balance.py # 50-day farming bot
@@ -47,6 +49,9 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `11_audio` | music and effects over Web Audio |
 | `12_save` | local save, plus account save when available |
 | `13_main` | input, loop, boot |
+| `14_zones` | every place and room: layout, links, debris, moving between them, neighbors across places |
+| `15_events` | gatherings, notice board, Hollis and drifters at the post, Odette's counter, fishing, storm nights |
+| `16_places` | art for houses, ruined shells, furniture and the props of the new places |
 
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.
@@ -55,9 +60,15 @@ Conventions:
 - Dialogue uses contractions and sounds like people talking.
 - Sound uses real instrument samples and recorded foley only. No oscillator beeps or synth music.
 
+## Places
+
+One place is live at a time. `useZone(id)` in `14_zones` sets the shared map globals (`MW`, `MH`, `terrain`, `farmable`, `STRUCTS`, ...) and points `G.objs`, `G.plots`, `G.decor` and `G.tox` at `G.zones[id]`. Use `withZone(id, fn)` to touch another place. Only the homestead (`home`) is farmland, and the valley's green % is always measured there; soil colour elsewhere follows that green. Links between places are either map edges (walk onto the tile) or doors (tap the house). Neighbors keep a `zone`; schedules in `02_data` are `[minute, zone, x, y]`, and off-screen neighbors hop between places along `nextHop`.
+
+Places: `home` (homestead), `street` (Harlow Street, the houses and the square with the cookfire and notice board), `district` (the Old District and both ruins), `creek` (Theo, the dock, the footbridge), `post` (Odette's trading post on the highway). Rooms end in `_in`. The player sleeps in `home_in`.
+
 ## Saves
 
-`localStorage` key `aftergreen-save-v1`; state has `v: 1` and `deserialize` rejects anything else. When you add state, give old saves a default so they still load. The account save uses `window.claude`, which exists only when published as a claude.ai artifact. It must never write before a confirmed read.
+`localStorage` key `aftergreen-save-v1`; state has `v: 2`. `deserialize` migrates a `v: 1` save (from before the places existed) through `migrateV1` in `12_save`, and `fillDefaults` gives every save the fields added since. When you add state, add its default to `newState`, `newNpc` or `newEvents` so `fillDefaults` covers old saves. The account save uses `window.claude`, which exists only when published as a claude.ai artifact. It must never write before a confirmed read.
 
 ## GitHub Pages and the app
 
@@ -82,7 +93,8 @@ installed copies. When the page starts loading a new file, add it to `shipped` i
 - A real iPhone: layout, pinch zoom, press-and-hold tooltips, audio, the silent switch.
 - Nobody has listened to the audio. It was checked by measurement only.
 - The account save has only run against a mock.
+- The places overhaul (zones, rooms, events, Theo, Odette, Ines) has only been played by the test scripts.
 
 ## Pacing, the likely first fix
 
-A full day runs about 10 minutes. The bot in `tests/balance.py` reaches roughly 60% green by day 50 playing steadily (90% of daily energy), about 43% playing moderately, and about 23% playing lightly with no pump. That is many hours before the valley looks healed. Ask the owner how it feels before retuning.
+A full day runs about 10 minutes. The bot in `tests/balance.py` reaches roughly 61% green by day 50 playing steadily (90% of daily energy), about 45% playing moderately, and about 25% playing lightly with no pump. The new homestead was sized to keep the farmland the same (1759 tiles against 1761), so these match the old single map. Walking between places now takes some of each day too. That is many hours before the valley looks healed. Ask the owner how it feels before retuning.

@@ -23,11 +23,12 @@ function toastOnce(key, msg) {
 var hudLast = '';
 function updateHud() {
   if (!G || G.demo) return;
-  var key = [G.day, Math.floor(G.min / 10), G.weather, G.green, G.energy, G.hp, R ? 1 : 0, maxEnergy()].join('|');
+  var key = [G.day, Math.floor(G.min / 10), G.weather, G.green, G.energy, G.hp, R ? 1 : 0, maxEnergy(), Z].join('|');
   if (key === hudLast) return;
   hudLast = key;
   $('day').textContent = 'Day ' + G.day;
   $('time').textContent = fmtTime(G.min);
+  $('where').textContent = R ? ruinName(R.id) : ZONE.indoor ? ZONE.n : zoneLabel(Z);
   uiIcon(G.weather, $('wx'));
   $('pct').textContent = G.green + '%';
   $('pctbar').style.width = clamp(G.green, 0, 100) + '%';
@@ -74,6 +75,7 @@ function updateGoal() {
     if (was === 2) coachOn('watered');
   }
   if (moved) { sfx('goal'); toast('Goal complete!'); }
+  if (GOALS[G.goal].t.indexOf('east lane') >= 0) coachOn('roads');
   var gl = GOALS[G.goal], text = gl.t + (gl.p ? ' (' + gl.p() + ')' : '');
   if ($('goaltext').textContent !== text) $('goaltext').textContent = text;
 }
@@ -83,9 +85,10 @@ var COACH = {
   start: 'Tap the ground to walk. Tap a pile of junk to clear it. Drag to look around.',
   cleared: 'Nice. Pick Seeds below, then drag your finger across bare dirt to plant.',
   planted: 'Pick Water and drag across your seedlings. Refill at the rain barrel by the shack.',
-  watered: 'Now patch the radio at the workbench, then tap the shack to sleep. Plants grow overnight.',
+  watered: 'Now patch the radio at the workbench, then go inside the shack and sleep in your bed. Plants grow overnight.',
+  roads: 'Walk to the edge of the map where a yellow sign points, and you travel there: the lane east goes to Harlow Street.',
   people: 'Tap a neighbor to talk. You can give one gift a day. A ! means they have something for you.',
-  ruin: 'Tap a creature to fight it, or a crate to search it. The ladder you came down takes you home.',
+  ruin: 'Tap a creature to fight it, or a crate to search it. The ladder you came down takes you back outside.',
   ripe: 'Something is ripe. Tap it to harvest.'
 };
 var coachQueue = [], coachTimer = 0;
@@ -134,11 +137,11 @@ function showLine(node) {
   var who = node.who !== undefined ? node.who : dlg.who, pv = $('portrait'), g = pv.getContext('2d');
   var name = '', look = null;
   if (who === 'you') { name = G.name; look = G.look; }
-  else if (who) { name = PEOPLE[who].n; look = PEOPLE[who].look; }
+  else if (who) { var pp = PEOPLE[who] || VIS[who]; name = pp.n; look = pp.look; }
   pv.style.display = look ? '' : 'none';
   if (look) { g.clearRect(0, 0, 64, 64); g.drawImage(portrait(look, who, node.e || 'neutral'), 0, 0); }
   $('dwho').textContent = name;
-  $('dhearts').textContent = who && who !== 'you' ? '♥ ' + hearts(who) : '';
+  $('dhearts').textContent = who && PEOPLE[who] ? '♥ ' + hearts(who) : '';
   $('dname').style.display = name ? '' : 'none';
   $('dtext').style.fontStyle = who ? 'normal' : 'italic';
   dlg.full = fill(node.t); dlg.shown = 0; dlg.typing = true;
@@ -155,7 +158,7 @@ function showChoices(node) {
     box.appendChild(btn(fill(c.t), '', function () {
       sfx('tick');
       if (node.bare) { var after = c.fn; closeDialog(); if (after) after(); return; }
-      if (c.pts && dlg.who) addPts(dlg.who, c.pts);
+      if (c.pts && PEOPLE[dlg.who]) addPts(dlg.who, c.pts);
       if (c.flag) G.flags[c.flag[0]] = c.flag[1];
       if (c.partner) { G.npc[dlg.who].partner = true; toast(PEOPLE[dlg.who].n + ' is your partner now.'); sfx('heart'); }
       if (c.later) G.npc[dlg.who].seen.promise = G.day;
@@ -200,17 +203,19 @@ function closeDialog(force) {
   if (!dlg.open && dlg.waiting.length) { var w = dlg.waiting.shift(); runDialog(w[0], w[1], w[2]); }
 }
 function plantPear() {
-  var spots = [[24, 32], [25, 32], [23, 32], [26, 32], [24, 33]];
-  for (var i = 0; i < spots.length; i++) {
-    var ix = idx(spots[i][0], spots[i][1]);
-    if (farmable[ix] && !G.decor[ix] && !G.plots[ix]) {
-      G.objs[ix] = [OBJ.TREE, OBJ_INFO[OBJ.TREE].hp, 1];
-      G.pear = ix; G.flags.pearDay = G.day; G.tox[ix] = Math.min(G.tox[ix], 20);
-      markTileDirty(ix);
-      toast("The pear is in the ground.");
-      return;
+  var spots = [[23, 23], [24, 23], [22, 24], [24, 24], [23, 25], [21, 22], [25, 25]], here = Z === 'home';
+  withZone('home', function () {
+    for (var i = 0; i < spots.length; i++) {
+      var ix = idx(spots[i][0], spots[i][1]);
+      if (farmable[ix] && !G.decor[ix] && !G.plots[ix] && !G.objs[ix]) {
+        G.objs[ix] = [OBJ.TREE, OBJ_INFO[OBJ.TREE].hp, 1];
+        G.pear = ix; G.flags.pearDay = G.day; G.tox[ix] = Math.min(G.tox[ix], 20);
+        if (here) markTileDirty(ix);
+        toast(here ? 'The pear is in the ground.' : 'Nettie plants the pear in your yard, by the shack.');
+        return;
+      }
     }
-  }
+  });
 }
 
 /* ---------- sheets ---------- */
@@ -445,8 +450,10 @@ function openMenu() {
     b.appendChild(el('h3', 'sec', 'How to play'));
     ['Heal the ground with ash mustard and scrubflower. Watered plants clean the soil overnight.',
       'Clear debris for scrap and wood. Build projects at the workbench.',
-      'Search the ruins to the north for parts and lost things.',
-      'Befriend or court the people who answer your radio.',
+      'Walk off the edge of the map where a yellow sign points to travel: Harlow Street to the east, the Old District north, the creek west, the trading post south.',
+      'Search the ruins in the Old District for parts and lost things.',
+      'Befriend or court your neighbors. Their houses are on Harlow Street. Check the notice board for requests.',
+      'Fish from the creek dock. Hollis trades at the post every fourth morning.',
       'Pinch to zoom. Press and hold anything to learn what it is.'].forEach(function (t) { b.appendChild(el('p', 'muted', t)); });
     b.appendChild(el('h3', 'sec', 'Your valley'));
     b.appendChild(row(null, 'Save', saveNote(), btn('Save now', '', function () { saveGame(true); renderSheet(); })));
@@ -494,7 +501,9 @@ function describe(wx, wy) {
   }
   var tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), k;
   if (!inMap(tx, ty)) return '';
-  for (k = 0; k < PIDS.length; k++) { var n = G.npc[PIDS[k]]; if (n.here && Math.abs(wx - n.x) < 16 && wy > n.y - 40 && wy < n.y + 8) return PEOPLE[PIDS[k]].full + ', ' + PEOPLE[PIDS[k]].role.toLowerCase() + '.'; }
+  for (k = 0; k < PIDS.length; k++) { var n = G.npc[PIDS[k]]; if (npcHere(PIDS[k]) && Math.abs(wx - n.x) < 16 && wy > n.y - 40 && wy < n.y + 8) return PEOPLE[PIDS[k]].full + ', ' + PEOPLE[PIDS[k]].role.toLowerCase() + '.'; }
+  var vis = visitorsHere();
+  for (k = 0; k < vis.length; k++) if (Math.abs(wx - vis[k].x) < 16 && wy > vis[k].y - 40 && wy < vis[k].y + 8) return vis[k].id === 'hollis' ? 'Hollis, a trader with a cart.' : VIS[vis[k].id].n + ', passing through.';
   if (G.dog && Math.abs(wx - G.dog.x) < 16 && wy > G.dog.y - 24 && wy < G.dog.y + 6) return G.dogName + '. A very good dog.';
   var s = structHit(wx, wy);
   if (s) return s.n;
@@ -502,8 +511,11 @@ function describe(wx, wy) {
   if (pl && pl.c) { var c = CROPS[pl.c]; return c.n + '. ' + (pl.r ? 'Ready to harvest.' : pl.a + ' of ' + c.days + ' days. ' + (pl.w ? 'Watered.' : 'Needs water.')) + ' Soil ' + G.tox[i] + '% toxic.'; }
   if (o) return OBJ_INFO[o[0]].n + '.';
   if (G.decor[i]) return DECOR[G.decor[i]].n + '. ' + DECOR[G.decor[i]].d;
-  if (terrain[i] === 2) return G.pond > 0.6 ? 'The pond. Clear enough to see stones.' : 'The pond. Do not drink it.';
+  if (exitAt[i]) { var l = ZONE.links[exitAt[i] - 1]; return ZONE.indoor ? 'The way out.' : 'The way to ' + zoneLabel(l.to) + '.'; }
+  if (terrain[i] === 2) return Z !== 'home' ? 'The creek. Cold and quick.' : G.pond > 0.6 ? 'The pond. Clear enough to see stones.' : 'The pond. Do not drink it.';
+  if (terrain[i] === 7) return 'The footbridge.';
   if (farmable[i]) return 'Soil: ' + G.tox[i] + '% toxic. ' + (G.tox[i] < 30 ? 'Healthy.' : G.tox[i] < 58 ? 'Recovering.' : 'Poisoned.');
+  if (ground[i] && !ZONE.indoor) return 'Packed ground. Nobody farms out here, but it heals as the valley does.';
   return '';
 }
 
@@ -520,22 +532,22 @@ function makeDemo() {
   d.demo = true;
   d.built = { radio: true, fire: true, pump: true, home: true };
   d.green = 30; d.pond = 0.8;
-  var rng = makeRng(77), x, y;
+  var H = d.zones.home, rng = makeRng(77), x, y;
   for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {
-    var i = idx(x, y), edge = 21 + (vnoise(x / 3, y / 3, 44) - 0.5) * 9;
-    if (x > edge) {
-      d.tox[i] = Math.round(4 + rng() * 18);
-      if (farmable[i] && d.objs[i]) {
-        if (d.objs[i][0] === OBJ.DEADTREE) d.objs[i][0] = OBJ.TREE; else delete d.objs[i];
+    var i = idx(x, y), edge = 29 + (vnoise(x / 3, y / 3, 44) - 0.5) * 9;
+    if (x < edge && y > 6) {
+      H.tox[i] = Math.round(4 + rng() * 18);
+      if (farmable[i] && H.objs[i]) {
+        if (H.objs[i][0] === OBJ.DEADTREE) H.objs[i][0] = OBJ.TREE; else delete H.objs[i];
       }
-      if (farmable[i] && !d.objs[i] && y > 21 && y < 34 && x > 22 && x < 31 && y !== 28 && x !== 25) {
-        var c = x > 27 ? 'scrub' : y > 29 ? 'moon' : y > 25 ? 'mustard' : 'bean';
-        d.plots[i] = { w: 0, c: c, a: 9, r: 1 };
+      if (farmable[i] && !H.objs[i] && y > 21 && y < 31 && x > 18 && x < 29 && y !== 26 && x !== 23) {
+        var c = x > 25 ? 'scrub' : y > 27 ? 'moon' : y > 23 ? 'mustard' : 'bean';
+        H.plots[i] = { w: 0, c: c, a: 9, r: 1 };
       }
-      if (farmable[i] && !d.objs[i] && !d.plots[i] && rng() < 0.035) d.objs[i] = [OBJ.TREE, 4, Math.floor(rng() * 3)];
+      if (farmable[i] && !H.objs[i] && !H.plots[i] && (x < 11 || y > 31) && rng() < 0.04) H.objs[i] = [OBJ.TREE, 4, Math.floor(rng() * 3)];
     }
   }
-  [[25, 26], [25, 27], [25, 31]].forEach(function (q) { d.decor[idx(q[0], q[1])] = q[1] === 27 ? 'lamp' : 'planter'; delete d.objs[idx(q[0], q[1])]; });
+  [[23, 22], [23, 26], [23, 30]].forEach(function (q) { H.decor[idx(q[0], q[1])] = q[1] === 26 ? 'lamp' : 'planter'; delete H.objs[idx(q[0], q[1])]; });
   return d;
 }
 function showTitle() {
@@ -546,7 +558,8 @@ function showTitle() {
   $('toasts').textContent = '';
   cardOpen = false; coachQueue = [];
   G = makeDemo();
-  refreshSolid();
+  useZone('home');
+  if (cam.vk) { cam.k = cam.vk; cam.vk = 0; }
   markAllDirty(); chunks = [];
   titleT = 0;
   $('title').classList.remove('hidden');
@@ -556,8 +569,8 @@ function showTitle() {
 function titleStep(dt) {
   titleT += dt;
   var vw = cvs.width / cam.k, vh = cvs.height / cam.k;
-  var cx = 22.8 * TS + Math.sin(titleT * 0.12 - 0.5) * 3.4 * TS;
-  cam.x = cx - vw / 2; cam.y = 27 * TS - vh / 2 + Math.sin(titleT * 0.09) * 26;
+  var cx = 19.5 * TS + Math.sin(titleT * 0.12 - 0.5) * 3.4 * TS;
+  cam.x = cx - vw / 2; cam.y = 19.5 * TS - vh / 2 + Math.sin(titleT * 0.09) * 26;
   clampCam();
   var full = '"This is Greenhollow. There is green here. Come home."';
   var n = Math.min(full.length, Math.floor(titleT * 24));
@@ -595,12 +608,22 @@ function startGame(fresh) {
   ['hud', 'goal', 'side', 'tools'].forEach(function (id) { $(id).classList.remove('hidden'); });
   critters.length = 0; npcRun = {}; coachQueue = []; hudLast = '';
   ruinView(false);
-  refreshSolid(); updateGreen(); chunks = [];
+  ZTOX = {};
+  if (!G.zone || !ZONES[G.zone]) G.zone = 'home';
+  useZone(G.zone);
+  updateGreen(); chunks = [];
+  unstick();
+  PIDS.forEach(function (id) { var n = G.npc[id]; if (n.here) { var tg = npcTarget(id); n.zone = tg.z; n.hopT = 0; placeXY(n, tg.x, tg.y); } });
+  if (G.dog && Math.hypot(G.dog.x - G.px, G.dog.y - G.py) > 4 * TS) { G.dog.x = G.px - 24; G.dog.y = G.py; }
+  zoneView();
   if (!G.dog) dogRun.idle = 0;
   cam.focus = null; snapCam();
   updateHud(); updateToolbar(); updateGoal();
   startMusic();
   if (fresh) {
     fadeDo(function () { runDialog('', INTRO, function () { coachOn('start'); saveGame(); }); });
+  } else if (G.flags.moved === 1) {
+    G.flags.moved = 2;
+    showCard({ title: 'The valley got bigger', text: "Greenhollow now has places beyond the homestead: Harlow Street with houses for your neighbors, the Old District, the creek and the trading post. Your shack sits on its own land now, so the ground was redrawn.", list: ['Your neighbors, friendships, projects and bag came with you.', 'Crops in the ground came back as seeds, and decorations as the materials that made them.', 'About as much ground as you had healed is healed again, around the shack.'], buttons: [['Show me', null, 'go']] });
   } else toast('Welcome back, ' + G.name + '.');
 }

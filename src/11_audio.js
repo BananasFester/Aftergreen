@@ -87,6 +87,8 @@ function musicPool() {
   if (!G || G.demo) return ['title'];
   if (R) return ['ruins'];
   if (G.min > 800) return ['night'];
+  if (Z === 'district') return G.green < 40 ? ['dust', 'title'] : ['green', 'dust'];
+  if (G.ev && G.ev.due && G.ev.dueDay <= G.day && G.min >= 690 && Z === 'street') return ['home'];
   if (G.green < 7) return ['dust', 'title'];
   if (G.green < 20) return ['green', 'dust'];
   return ['home', 'green'];

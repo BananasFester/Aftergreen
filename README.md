@@ -2,6 +2,8 @@
 
 A phone-first farming and life game: an easygoing Stardew pace in a Fallout-style wasteland that you heal back to green. Heal poisoned soil, rebuild a homestead, search the ruins, and befriend or court the people who answer your radio.
 
+The valley has five places: your homestead, Harlow Street (where your neighbors move into the old houses), the Old District with its ruins, the creek and woods, and the trading post on the highway. Every house has a room you can walk into. Gatherings in the town square, a notice board of requests, a trader and travelers at the post, fishing, and storm nights keep the days changing.
+
 ## Play it
 
 Needs only Python 3.
@@ -39,6 +41,7 @@ python3 tests/play.py        # opening: character, clearing, planting, sleeping
 python3 tests/deep.py        # neighbors, courting, meals, ruins, building, save
 python3 tests/audio.py       # music and sound effects
 python3 tests/app.py         # install as an app: manifest, icons, offline play
+python3 tests/zones.py       # every place and room, neighbors moving between them, events, old saves
 ```
 
 The other scripts in `tests/` cover account saving, placing decorations, farming pace and screenshots. Screenshots land in `tests/shots/`.

@@ -139,7 +139,7 @@ async def main():
                     await ev(page, "closeSheet()")
 
         # --- cook and share a meal ---
-        await ev(page, "give('potato',3); give('bean',4); G.min=780; openFire()")
+        await ev(page, "G.min=780; enterZone('street', 'home'); give('potato',3); give('bean',4); openFire()")
         await page.wait_for_timeout(200)
         await shot(page, "26_fire")
         await page.locator("#sheet button", has_text="Cook").first.click()
@@ -154,7 +154,7 @@ async def main():
         print("meal", await ev(page, "JSON.stringify({meals:G.stats.meals,dream:G.flags.dream,e:G.energy})"))
 
         # --- decor ---
-        await ev(page, "give('wood',20); give('scrap',20); give('bloom',3); G.min=200; openWorkbench('decor')")
+        await ev(page, "G.min=200; enterZone('home', 'street'); give('wood',20); give('scrap',20); give('bloom',3); openWorkbench('decor')")
         await page.wait_for_timeout(200)
         await shot(page, "28_craft")
         await page.locator("#sheet button", has_text="Place").first.click()
@@ -248,10 +248,14 @@ async def main():
         # build the three shelters and the cabin, look at the homestead
         await ev(page, "give('wood',80); give('scrap',60); give('part',8); give('medkit',1); give('binder',1); give('seedjar',1); G.min=200; ['clinic','shop','shed','home'].forEach(function(k){build(k)})")
         await page.wait_for_timeout(2600)
-        await ev(page, "PIDS.forEach(function(id){var t=npcTarget(id);placeAt(G.npc[id],t[0],t[1])}); npcRun={}")
-        await ev(page, "$('coach').classList.add('hidden'); coachQueue=[]; cancelTasks(); cam.free=true; cam.k=2; cam.x=21*TS-cvs.width/cam.k/2; cam.y=28*TS-cvs.height/cam.k/2; clampCam()")
+        await tap_dialog_through(page)
+        await ev(page, "enterZone('home', null); G.min=330; PIDS.forEach(function(id){var t=npcTarget(id);G.npc[id].zone=t.z;placeXY(G.npc[id],t.x,t.y)}); npcRun={}")
+        await ev(page, "$('coach').classList.add('hidden'); coachQueue=[]; cancelTasks(); cam.free=true; cam.k=2; cam.x=19*TS-cvs.width/cam.k/2; cam.y=21*TS-cvs.height/cam.k/2; clampCam()")
         await page.wait_for_timeout(500)
         await shot(page, "39_homestead")
+        await ev(page, "G.min=760; enterZone('street', 'home'); cancelTasks(); cam.free=true; cam.k=2; cam.x=22*TS-cvs.width/cam.k/2; cam.y=17*TS-cvs.height/cam.k/2; clampCam()")
+        await page.wait_for_timeout(500)
+        await shot(page, "39b_street")
 
         # --- save and reload ---
         before = await ev(page, "JSON.stringify({day:G.day,inv:G.inv,built:G.built,p:G.npc.juniper.partner,plots:Object.keys(G.plots).length,decor:Object.keys(G.decor).length})")

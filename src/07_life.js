@@ -1,6 +1,7 @@
 /* life: talking, gifts, arrivals, meals, projects, sleeping */
 var RECIPES = [
   { id: 'roast', cost: { potato: 1 } },
+  { id: 'grilled', cost: { fish: 1 } },
   { id: 'stew', cost: { bean: 2, potato: 1 } }
 ];
 
@@ -31,7 +32,7 @@ function chatter(id) {
 function questScript(id) {
   var n = G.npc[id], q = TALK[id].quest;
   if (G.built[q.project]) { if (n.quest < 4) { n.quest = 4; return q.built; } return null; }
-  if (count(q.item) > 0 && n.quest < 2) { n.quest = 2; addPts(id, 100); return q.done; }
+  if (q.item && count(q.item) > 0 && n.quest < 2) { n.quest = 2; addPts(id, 100); return q.done; }
   if (n.quest === 0 && (hearts(id) >= 1 || G.day >= n.arrived + 2)) { n.quest = 1; return q.ask; }
   return null;
 }
@@ -65,7 +66,7 @@ function giftTo(id, item) {
 }
 function courtWith(id) {
   var n = G.npc[id], p = PEOPLE[id], T = TALK[id];
-  var other = PIDS.some(function (o) { return o !== id && (G.npc[o].court || G.npc[o].partner); });
+  var other = PIDS.some(function (o) { return o !== id && G.npc[o] && (G.npc[o].court || G.npc[o].partner); });
   if (!p.romance) { take('bouquet', 1); n.gift = G.day; runDialog(id, T.court.notYet, function () { addPts(id, 30); }); return; }
   if (n.court) { take('bouquet', 1); n.gift = G.day; runDialog(id, [S(T.gift.loved, 'blush')], function () { addPts(id, 60); }); return; }
   if (other) { runDialog(id, T.court.taken); return; }
@@ -75,11 +76,13 @@ function courtWith(id) {
 }
 
 /* ---------- arrivals and scenes ---------- */
+/* the radio brings people up the south road; Theo and Odette are already out there to be found */
 function pendingArrival() {
   var N_ = G.npc;
   if (!N_.juniper.here && G.built.radio && G.builtDay.radio < G.day) return 'juniper';
   if (!N_.cal.here && N_.juniper.here && G.built.pump && G.builtDay.pump < G.day) return 'cal';
   if (!N_.nettie.here && G.built.fire && G.builtDay.fire < G.day && G.green >= 6) return 'nettie';
+  if (!N_.ines.here && N_.nettie.here && G.green >= 10 && G.day >= 8) return 'ines';
   return null;
 }
 function unstick() {
@@ -91,13 +94,13 @@ function unstick() {
     }
   }
 }
-function arrive(id) {
+function arrive(id, spot) {
   var n = G.npc[id];
-  n.here = true; n.arrived = G.day;
+  n.here = true; n.arrived = G.day; n.zone = Z;
   refreshSolid(); unstick();
-  var spot = id === 'cal' ? [28, 34] : [21, 29];
+  spot = spot || ARRIVE_SPOT;
   placeAt(n, spot[0], spot[1]);
-  npcRun[id] = { path: [], key: npcTarget(id).join(','), dist: 0, moving: false };
+  npcRun[id] = { path: [], key: spot.join(','), dist: 0, moving: false };
   focusCam(n.x, n.y - 10);
   sfx('arrive');
   runDialog(id, TALK[id].arrive, function () {
@@ -108,6 +111,12 @@ function arrive(id) {
     coachOn('people');
     saveGame();
   });
+}
+/* meeting the people who were already in the valley */
+function meetLocal(id) {
+  var spot = id === 'theo' ? [21, 29] : [16, 14];
+  if (!passable(spot[0], spot[1])) spot = playerTile();
+  arrive(id, spot);
 }
 function dogArrives() {
   var pt = playerTile(), opts = reachTiles(pt[0] - 1, pt[1] - 1, 3, 3, false);
@@ -142,7 +151,21 @@ function mealReady() {
   if (G.meal === G.day) return 'You already shared a meal tonight.';
   if (!PIDS.some(function (id) { return G.npc[id].here; })) return 'Nobody to share it with yet.';
   if (G.min < 720) return 'Everyone eats after 6 pm.';
+  if (Z !== 'street') return 'Meals are shared at the long table on Harlow Street.';
+  if (G.ev && G.ev.due && G.ev.dueDay <= G.day) return 'Tonight is ' + GATHERINGS[G.ev.due].n + '. Tap the fire to join in.';
   return '';
+}
+var SEATS = [[22, 23], [26, 23], [23, 24], [25, 24], [21, 22], [27, 22], [22, 24], [26, 24]];
+function seatEveryone(here) {
+  here.forEach(function (id) {
+    var n = G.npc[id], s = SEATS[PIDS.indexOf(id) % SEATS.length];
+    n.zone = 'street'; placeAt(n, s[0], s[1]);
+    npcRun[id] = { path: [], key: s.join(','), dist: 0, moving: false };
+  });
+  var seat = nodePx(idx(24, 23));
+  G.px = seat[0]; G.py = seat[1]; G.dir = 3;
+  if (G.dog) placeAt(G.dog, 23, 25);
+  focusCam(24.5 * TS, 22.5 * TS);
 }
 function shareMeal(food) {
   if (mealReady() || count(food) <= 0) return;
@@ -165,19 +188,12 @@ function shareMeal(food) {
       return { t: c.t, then: c.reply.map(function (l) { return { who: l[0], t: l[1], e: l[2] }; }), fn: function () { G.flags.dream = c.flag; } };
     })));
   }
-  here.forEach(function (id) {
-    var n = G.npc[id];
-    placeAt(n, id === 'juniper' ? 23 : id === 'cal' ? 26 : 25, id === 'nettie' ? 30 : 29 + (id === 'juniper' ? 0 : 1));
-    npcRun[id] = { path: [], key: npcTarget(id).join(','), dist: 0, moving: false };
-  });
-  var seat = nodePx(idx(24, 30));
-  G.px = seat[0]; G.py = seat[1]; G.dir = 3;
-  if (G.dog) placeAt(G.dog, 23, 31);
+  seatEveryone(here);
   sfx('meal');
-  focusCam(24.5 * TS, 29.5 * TS);
   runDialog('', script, function () {
     focusCam(null);
-    here.forEach(function (id) { npcRun[id] = null; addPts(id, ITEMS[food].food >= 30 ? 50 : 35); });
+    var bonus = G.built.hall ? 1.5 : 1;
+    here.forEach(function (id) { npcRun[id] = null; addPts(id, Math.round((ITEMS[food].food >= 30 ? 50 : 35) * bonus)); });
     G.energy = Math.min(maxEnergy(), G.energy + ITEMS[food].food);
     saveGame();
   });
@@ -189,9 +205,9 @@ function projectBlocked(p) {
   if (p.who && !G.npc[p.who].here) return 'Someone who knows how has not arrived yet.';
   return '';
 }
-var PLURALS = { part: 'machine parts', bloom: 'scrubflower heads', potato: 'potatoes' };
+var PLURALS = { part: 'machine parts', bloom: 'scrubflower heads', potato: 'potatoes', berries: 'bramble berries', fish: 'creek trout', grilled: 'grilled trout' };
 function amount(k, n) {
-  var name = n > 1 && PLURALS[k] ? PLURALS[k] : k === 'seedjar' ? ITEMS[k].n : ITEMS[k].n.toLowerCase();
+  var name = n > 1 && PLURALS[k] ? PLURALS[k] : ITEMS[k].quest ? ITEMS[k].n : ITEMS[k].n.toLowerCase();
   return n + ' ' + name;
 }
 function costText(cost) { return Object.keys(cost).map(function (k) { return amount(k, cost[k]) + ' (have ' + count(k) + ')'; }).join(', '); }
@@ -202,17 +218,22 @@ function build(id) {
   G.built[id] = true;
   G.builtDay[id] = G.day;
   closeSheet();
+  if (id === 'bridge') delete ZT.creek;
+  if (ZONES[Z]) useZone(Z);
   refreshSolid(); unstick(); markAllDirty();
   sfx('build');
-  var s = STRUCTS.filter(function (x) { return x.id === id || (id === 'home' && x.id === 'shack'); })[0];
+  var s = STRUCTS.filter(function (x) { return x.id === id || x.proj === id || (id === 'home' && x.id === 'shack'); })[0];
   if (s) { puff((s.x + s.w / 2) * TS, (s.y + s.h) * TS - 10, '#c9a35a', 30, 120); focusCam((s.x + s.w / 2) * TS, (s.y + s.h / 2) * TS); setTimeout(function () { if (!dialogOpen()) focusCam(null); }, 2200); }
   if (id === 'radio') {
     setTimeout(function () {
       runDialog('', [N('You splice the last wire. The radio coughs, hisses, and lights up.'), Y("This is Greenhollow. There's... there's going to be green here. Come if you want to help."), N('Static. You leave it repeating, and hope someone is listening.')], function () { focusCam(null); });
     }, 700);
   } else if (id === 'pump') toast('Water! The can never runs dry, and the pond starts to clear.');
-  else if (id === 'fire') toast('A fire, a long table. Cook here, and eat together after 6.');
-  else if (id === 'home') toast('A real home. +10 energy.');
+  else if (id === 'fire') toast('A cookfire and a long table in the Harlow Street square. Eat together there after 6.');
+  else if (id === 'home') toast('A real home, a stove that works, and +10 energy.');
+  else if (id === 'bridge') toast('The footbridge holds. The far bank of the creek is open.');
+  else if (id === 'rig') toast("The rig turns over on the third try. Odette doesn't say anything for a long time.");
+  else if (id === 'hall') toast('The meeting hall is open. Somebody has already found the piano.');
   else toast(p.n + ' is built.');
   coachOn('built');
   updateToolbar();
@@ -246,19 +267,53 @@ function searchCar() {
   toast('In the trunk: 3 scrap and a little music box.');
 }
 function useStruct(s) {
-  if (s.id === 'shack') askSleep();
-  else if (s.id === 'radio') { if (G.built.radio) radioCard(); else projectCard('radio'); }
+  if (s.door) { enterDoor(s); return; }
+  if (s.kind === 'furn') { useFurniture(s); return; }
+  if (s.kind === 'shell') { toast(s.n + '. Gutted. The floors fell in years ago.'); return; }
+  if (s.kind === 'house') { toast(s.n === 'Empty house' ? 'Boarded up and empty. Sound walls, though.' : s.n + '.'); return; }
+  if (s.id === 'radio') { if (G.built.radio) radioCard(); else projectCard('radio'); }
   else if (s.id === 'bench') openWorkbench('build');
   else if (s.id === 'barrel') refill();
   else if (s.id === 'pump') { if (G.built.pump) refill(); else projectCard('pump'); }
-  else if (s.id === 'fire') { if (G.built.fire) openFire(); else projectCard('fire'); }
-  else if (s.id === 'table') openFire();
+  else if (s.id === 'fire') { if (G.ev && G.ev.due && G.ev.dueDay <= G.day && G.min >= 720) runGathering(); else if (G.built.fire) openFire(); else projectCard('fire'); }
+  else if (s.id === 'table') { if (G.ev && G.ev.due && G.ev.dueDay <= G.day && G.min >= 720) runGathering(); else openFire(); }
   else if (s.id === 'pharmacy' || s.id === 'depot') askRuin(s.id);
   else if (s.id === 'car') searchCar();
-  else if (s.id === 'tents') toast("Bedrolls, a dented kettle, somebody's boots.");
-  else if (s.id === 'clinic') toast('Clean shelves. It smells like boiled cloth and mint.');
-  else if (s.id === 'shop') openWorkbench('decor');
   else if (s.id === 'shed') toast('Jar after jar, every one labeled.');
+  else if (s.id === 'board') openBoard();
+  else if (s.id === 'slamp') toast(G.flags.lights ? 'Strung with salvage bulbs since Lantern Night.' : 'Dead for years. The glass is still in it, somehow.');
+  else if (s.id === 'bridge') projectCard('bridge');
+  else if (s.id === 'pumps') toast(G.built.rig ? 'Odette keeps a can of fuel here for the rig.' : 'Dry since the year the trucks stopped.');
+  else if (s.id === 'rig') { if (G.built.rig) toast("Odette's rig. She's named it Delphine. Don't ask why."); else if (G.npc.odette.here) projectCard('rig'); else toast('A long-haul rig with four flat tires.'); }
+  else if (s.id === 'pbench') toast('A bench for whoever comes up the highway.');
+  else if (s.id === 'cart') openTrader();
+  else if (s.id === 'billboard') toast('WELCOME TO HARLOW VALLEY. GOOD WATER. GOOD PEOPLE. Somebody has written "STILL TRUE?" under it.');
+}
+/* houses: yours is always open, a neighbor's once they live there */
+function enterDoor(s) {
+  if (s.id === 'shack') { goZone('home_in'); return; }
+  if (s.who && !G.npc[s.who].here) {
+    toast(s.who === 'theo' ? 'The door is barred from inside. Somebody lives here.' : s.who === 'odette' ? 'Locked. A hand-painted sign says BACK SOON. MAYBE.' : 'Boarded up. Sound walls, though. Somebody could live here.');
+    return;
+  }
+  goZone(s.door);
+}
+function useFurniture(s) {
+  var f = s.id;
+  if (f === 'bed') askSleep();
+  else if (f === 'stove') { if (G.built.home) openFire(); else toast('Rusted through. Rebuild the cabin and this will cook again.'); }
+  else if (f === 'counter') openCounter();
+  else if (f === 'radioset') toast(G.npc.cal.seen[6] ? 'Ninety-one point six. Static, and somewhere under it, maybe, someone laughing.' : 'Ninety-one point six. Static. Cal leaves it on.');
+  else if (f === 'desk') toast("Juniper's ledger, closed. You don't open it.");
+  else if (f === 'cabinet') toast(G.built.clinic ? 'Bandages, a bottle of iodine, real scissors. Labeled in tidy capitals.' : 'Empty shelves, wiped clean anyway.');
+  else if (f === 'jars1' || f === 'jars2') toast('Every jar labeled: year, place, who gave it to her.');
+  else if (f === 'carvings') toast('Wrens, a heron, a woodpecker mid-knock. Birds he has not seen in years.');
+  else if (f === 'rods') toast('Two rods, one reel between them.');
+  else if (f === 'piano') toast(G.built.hall ? 'In tune, mostly. Ines spent a whole day on it.' : 'Three keys stick. The rest sound like a memory of a piano.');
+  else if (f === 'stage') toast(G.built.hall ? 'Swept, with bunting made from old shirts.' : 'Dust on the boards. A music stand on its side.');
+  else if (f === 'pew1' || f === 'pew2') toast('Long benches, scratched with initials.');
+  else if (f === 'rocker') toast("Walt's chair. Nettie doesn't sit in it.");
+  else toast(s.n + '.');
 }
 
 /* ---------- sleeping ---------- */
@@ -267,7 +322,7 @@ function askSleep() {
     showCard({ title: 'Sleep already?', text: 'The day is young. Sleeping ends it.', buttons: [['Not yet', null], ['Sleep', function () { goSleep(false); }, 'go']] });
   } else showCard({ title: 'Turn in for the night?', text: 'Watered crops grow and clean the soil while you sleep.', buttons: [['Not yet', null], ['Sleep', function () { goSleep(false); }, 'go']] });
 }
-function goSleep(collapsed) {
+function goSleep(collapsed, sheltered) {
   cancelTasks(); closeSheet(); closeDialog(true);
   G.sleeping = true;
   sfx('sleep');
@@ -278,19 +333,20 @@ function goSleep(collapsed) {
     var rep = nightPass();
     G.energy = collapsed ? Math.round(maxEnergy() * 0.6) : maxEnergy();
     G.flags.tiredDay = 0;
-    var p = nodePx(idx(20, 25)); G.px = p[0]; G.py = p[1]; G.dir = 0;
-    if (G.dog) placeAt(G.dog, 21, 26);
     npcRun = {};
-    PIDS.forEach(function (id) { var n = G.npc[id]; if (n.here) { var t = npcTarget(id); placeAt(n, t[0], t[1]); } });
+    PIDS.forEach(function (id) { var n = G.npc[id]; if (n.here) { var t = npcTarget(id); n.zone = t.z; n.hopT = 0; placeXY(n, t.x, t.y); } });
+    enterZone('home_in', null);
+    placeXY(G, WAKE_SPOT[0], WAKE_SPOT[1]); G.dir = 0;
+    if (G.dog) placeXY(G.dog, WAKE_SPOT[0] + 1, WAKE_SPOT[1] + 1);
     markAllDirty();
     snapCam();
     G.sleeping = false;
     $('fade').classList.remove('on');
-    nightCard(rep, collapsed);
+    nightCard(rep, collapsed, sheltered);
     saveGame();
   }, 700);
 }
-function nightCard(rep, collapsed) {
+function nightCard(rep, collapsed, sheltered) {
   var lines = [];
   var d = Math.round((rep.greenAfter - rep.greenBefore) * 10) / 10;
   lines.push('Valley green: ' + rep.greenAfter + '%' + (d > 0 ? ' (up ' + d + ')' : ''));
@@ -304,7 +360,7 @@ function nightCard(rep, collapsed) {
   var fc = anyOf(FORECAST[G.next]);
   showCard({
     title: 'Day ' + G.day,
-    text: collapsed ? 'You nodded off where you stood and woke up stiff, back at the shack.' : '',
+    text: collapsed ? 'You nodded off where you stood and woke up stiff, back in your own bed. Somebody carried you.' : sheltered ? 'You slept in a heap of borrowed blankets while the storm blew itself out, and walked home at first light.' : '',
     list: lines,
     radio: G.built.radio ? 'Radio, about tomorrow: ' + fc : '',
     buttons: [['Get up', function () { morning(); }, 'go']]
@@ -314,8 +370,7 @@ function morning() {
   if (G.weather === 'rain') { toast('Rain this morning. No watering needed.'); }
   else if (G.weather === 'dust') toast('Dust on the wind today.');
   else if (G.weather === 'acid') toast('The sky looks sour today.');
-  var id = pendingArrival();
-  if (id) setTimeout(function () { arrive(id); }, 600);
+  eventToasts();
 }
 function radioCard() {
   var here = PIDS.filter(function (id) { return G.npc[id].here; }).length;
