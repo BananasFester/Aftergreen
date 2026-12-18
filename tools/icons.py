@@ -24,7 +24,8 @@ async def main():
             b = await p.chromium.launch(channel="chrome")
         for name, px in SIZES.items():
             page = await b.new_page(viewport={"width": px, "height": px})
-            sized = svg.replace('width="512" height="512"', 'width="%d" height="%d"' % (px, px))
+            # only the root <svg> size: the sky <rect> carries the same attributes
+            sized = svg.replace('width="512" height="512"', 'width="%d" height="%d"' % (px, px), 1)
             await page.set_content('<html><body style="margin:0">' + sized + "</body></html>")
             await page.screenshot(path=str(APP / name), clip={"x": 0, "y": 0, "width": px, "height": px})
             await page.close()
