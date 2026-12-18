@@ -25,6 +25,7 @@ python3 tests/zones.py   # places, rooms, neighbor travel, events, save and v1 m
 python3 tests/cloud.py   # account save against a mock of window.claude
 python3 tests/place.py   # placing decorations
 python3 tests/touch.py   # taps land under the finger, near misses still count
+python3 tests/map.py     # the map, Walt's spots, walking to a place from the map
 python3 tests/balance.py # 50-day farming bot
 python3 tests/healed.py  # screenshots of the healed valley and weather
 ```
@@ -53,6 +54,7 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `14_zones` | every place and room: layout, links, debris, moving between them, neighbors across places |
 | `15_events` | gatherings, notice board, Hollis and drifters at the post, Odette's counter, fishing, storm nights |
 | `16_places` | art for houses, ruined shells, furniture and the props of the new places |
+| `17_map` | Walt's map: the map sheet, what you've seen of each place, his six hidden spots, walking to a place, Nettie recognizing his hand |
 
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.
@@ -65,6 +67,8 @@ Conventions:
 ## Places
 
 One place is live at a time. `useZone(id)` in `14_zones` sets the shared map globals (`MW`, `MH`, `terrain`, `farmable`, `STRUCTS`, ...) and points `G.objs`, `G.plots`, `G.decor` and `G.tox` at `G.zones[id]`. Use `withZone(id, fn)` to touch another place. Only the homestead (`home`) is farmland, and the valley's green % is always measured there; soil colour elsewhere follows that green. Links between places are either map edges (walk onto the tile) or doors (tap the house). Neighbors keep a `zone`; schedules in `02_data` are `[minute, zone, x, y]`, and off-screen neighbors hop between places along `nextHop`.
+
+The Map button opens Walt's pencil map (Walt was Nettie's late husband). It shows every road. A place you haven't been to shows only his guess; a place you have shows what you've seen, in 4x4-tile cells kept in `G.mapSeen` (the homestead is always drawn in full). "Head there" walks you through the exits along `nextHop`, and any tap stops it. His six spots (`MARKS`, `G.marks`) are `kind: 'mark'` structs added to their places when `17_map` loads. The oak is over the creek, so it needs the footbridge. The last spot only appears once the other five are found.
 
 Places: `home` (homestead), `street` (Harlow Street, the houses and the square with the cookfire and notice board), `district` (the Old District and both ruins), `creek` (Theo, the dock, the footbridge), `post` (Odette's trading post on the highway). Rooms end in `_in`. The player sleeps in `home_in`.
 
@@ -95,7 +99,7 @@ installed copies. When the page starts loading a new file, add it to `shipped` i
 - A real iPhone: layout, pinch zoom, press-and-hold tooltips, audio, the silent switch.
 - Nobody has listened to the audio. It was checked by measurement only.
 - The account save has only run against a mock.
-- The places overhaul (zones, rooms, events, Theo, Odette, Ines) has only been played by the test scripts.
+- The places overhaul (zones, rooms, events, Theo, Odette, Ines) and the map have only been played by the test scripts.
 
 ## Pacing, the likely first fix
 

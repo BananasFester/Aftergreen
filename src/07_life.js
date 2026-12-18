@@ -269,6 +269,7 @@ function searchCar() {
 function useStruct(s) {
   if (s.door) { enterDoor(s); return; }
   if (s.kind === 'furn') { useFurniture(s); return; }
+  if (s.kind === 'mark') { findMark(s); return; }
   if (s.kind === 'shell') { toast(s.n + '. Gutted. The floors fell in years ago.'); return; }
   if (s.kind === 'house') { toast(s.n === 'Empty house' ? 'Boarded up and empty. Sound walls, though.' : s.n + '.'); return; }
   if (s.id === 'radio') { if (G.built.radio) radioCard(); else projectCard('radio'); }

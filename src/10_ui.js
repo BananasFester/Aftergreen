@@ -86,7 +86,7 @@ var COACH = {
   cleared: 'Nice. Pick Seeds below, then drag your finger across bare dirt to plant.',
   planted: 'Pick Water and drag across your seedlings. Refill at the rain barrel by the shack.',
   watered: 'Now patch the radio at the workbench, then go inside the shack and sleep in your bed. Plants grow overnight.',
-  roads: 'Walk to the edge of the map where a yellow sign points, and you travel there: the lane east goes to Harlow Street.',
+  roads: 'Walk to the edge of the map where a yellow sign points, and you travel there: the lane east goes to Harlow Street. The Map button on the right shows every road.',
   people: 'Tap a neighbor to talk. You can give one gift a day. A ! means they have something for you.',
   ruin: 'Tap a creature to fight it, or a crate to search it. The ladder you came down takes you back outside.',
   ripe: 'Something is ripe. Tap it to harvest.'
@@ -450,7 +450,8 @@ function openMenu() {
     b.appendChild(el('h3', 'sec', 'How to play'));
     ['Heal the ground with ash mustard and scrubflower. Watered plants clean the soil overnight.',
       'Clear debris for scrap and wood. Build projects at the workbench.',
-      'Walk off the edge of the map where a yellow sign points to travel: Harlow Street to the east, the Old District north, the creek west, the trading post south.',
+      'Walk off the edge of the map where a yellow sign points to travel: Harlow Street to the east, the Old District north, the creek west, the trading post south. The Map shows every road and can walk you to a place.',
+      'The map was left by someone called W. His notes point to things hidden around the valley.',
       'Search the ruins in the Old District for parts and lost things.',
       'Befriend or court your neighbors. Their houses are on Harlow Street. Check the notice board for requests.',
       'Fish from the creek dock. Hollis trades at the post every fourth morning.',
@@ -610,6 +611,8 @@ function startGame(fresh) {
   ruinView(false);
   ZTOX = {};
   if (!G.zone || !ZONES[G.zone]) G.zone = 'home';
+  travel = null; mapSel = null; maskCache = {};
+  clearMarkTiles();
   useZone(G.zone);
   updateGreen(); chunks = [];
   unstick();

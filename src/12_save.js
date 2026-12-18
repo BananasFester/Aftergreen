@@ -39,6 +39,8 @@ function fillDefaults(st) {
   st.ev = st.ev || e;
   Object.keys(e).forEach(function (k) { if (st.ev[k] === undefined) st.ev[k] = e[k]; });
   st.seenZone = st.seenZone || { home: 1 };
+  st.marks = st.marks || {};
+  st.mapSeen = st.mapSeen || {};
   if (!st.zone || !ZONES[st.zone]) st.zone = 'home';
   ['flags', 'stats', 'seen', 'built', 'builtDay', 'inv'].forEach(function (k) { st[k] = st[k] || {}; });
   return st;

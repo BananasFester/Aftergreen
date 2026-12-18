@@ -8,6 +8,7 @@ function spriteFor(s) {
   if (s.kind === 'house') return houseSprite(s, houseState(s));
   if (s.kind === 'shell') return shellSprite(s.v, s.w);
   if (s.kind === 'furn') return furnSprite(s);
+  if (s.kind === 'mark') return markSprite(s);
   if (PROP_DRAW[s.id]) return propSprite(s.id, structState(s.id));
   return structSprite(s.id, structState(s.id));
 }

@@ -116,6 +116,7 @@ function wire() {
   $('bagbtn').addEventListener('click', function () { if (!paused() || sheetFn) openBag(); });
   $('jbtn').addEventListener('click', function () { if (!paused() || sheetFn) openJournal(0); });
   $('menubtn').addEventListener('click', function () { if (!paused() || sheetFn) openMenu(); });
+  $('mapbtn').addEventListener('click', function () { if (!paused() || sheetFn) openMap(); });
   $('goal').addEventListener('click', function () { if (!paused()) openJournal(0); });
   $('zin').addEventListener('click', function () { zoomBy(1); });
   $('zout').addEventListener('click', function () { zoomBy(-1); });
@@ -163,6 +164,7 @@ function wire() {
     else if (e.key === '-') zoomBy(-1);
     else if (e.key === 'b') openBag();
     else if (e.key === 'j') openJournal(0);
+    else if (e.key === 'm') openMap();
   });
 }
 
@@ -173,6 +175,7 @@ function events() {
   if (G.min >= 1020 && G.flags.late !== G.day) { G.flags.late = G.day; toast("It's very late. Get home to bed."); }
   if (G.min >= 720 && G.built.fire && !G.flags.supper && PIDS.some(function (id) { return G.npc[id].here; })) { G.flags.supper = 1; toast('Evening. Tap the fire on Harlow Street to share a meal.'); }
   eventsTick();
+  mapTick();
   if (!G.seen.ripe && Object.keys(G.plots).some(function (k) { return G.plots[k].r; })) coachOn('ripe');
 }
 function step(dt) {
@@ -186,13 +189,13 @@ function step(dt) {
     G.min += dt / MIN_SEC;
     if (G.min >= DAY_END) { G.min = DAY_END; goSleep(true); }
     else if (R) updateRuin(dt);
-    else { updatePlayer(dt); updateNpcs(dt); updateDog(dt); }
+    else { updatePlayer(dt); travelStep(); updateNpcs(dt); updateDog(dt); }
     edgeScroll(dt);
   }
   updateDialog(dt);
   updateFx(dt);
   tickAcc += dt; saveAcc += dt;
-  if (tickAcc > 0.3) { tickAcc = 0; if (sizeDrifted()) onResize(); updateHud(); updateGoal(); if (!paused()) events(); }
+  if (tickAcc > 0.3) { tickAcc = 0; if (sizeDrifted()) onResize(); exploreTick(); updateHud(); updateGoal(); if (!paused()) events(); }
   if (saveAcc > 30 && !paused()) { saveAcc = 0; saveGame(); }
   updateAudio(dt);
   if (gesture !== 'paint') updateCam(dt);

@@ -259,6 +259,7 @@ function tapAt(wx, wy) {
   var tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), k, id;
   if (!inMap(tx, ty)) return;
   cancelTasks();
+  stopTravel();
   for (k = 0; k < PIDS.length; k++) {
     id = PIDS[k];
     var n = G.npc[id];
@@ -293,6 +294,7 @@ function tapAt(wx, wy) {
 /* drag with a tool: add a tile to the queue */
 function paintAt(tx, ty) {
   if (!inMap(tx, ty)) return;
+  stopTravel();
   var i = idx(tx, ty), pl = G.plots[i], kind = null;
   if (pl && pl.r) kind = 'harvest';
   else if (G.tool === 'hoe' && canTill(i)) kind = 'till';

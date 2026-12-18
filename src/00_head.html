@@ -55,6 +55,9 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #energy span,#hpbar span{font-size:11px;color:var(--dim)}
 #side{position:absolute;right:8px;top:calc(92px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px}
 #side button{width:44px;height:44px;padding:0;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center}
+#mapcv{display:block;margin:0 auto 10px;border:2px solid var(--edge);border-radius:6px;box-shadow:0 3px 0 rgba(0,0,0,.35);touch-action:manipulation}
+.row.hint b{font-family:Georgia,serif;font-style:italic;font-weight:400;color:#e0c89a}
+.row.mapsel{border-left:4px solid var(--rust)}
 #goal{position:absolute;left:8px;top:calc(92px + env(safe-area-inset-top,0px));max-width:calc(100% - 72px);display:flex;gap:8px;align-items:center;min-height:40px;padding:5px 10px;text-align:left;font-size:13px;line-height:1.25}
 #goal .k{font-family:var(--disp);color:var(--amber);font-size:12px;white-space:nowrap}
 #tools{position:absolute;left:6px;right:6px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
@@ -79,6 +82,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 <button id="goal" class="plate hidden"><span class="k">Goal</span><span id="goaltext"></span></button>
 <div id="side" class="hidden">
   <button id="menubtn" aria-label="Menu"><canvas class="px" data-ic="menu" width="16" height="16" style="width:24px;height:24px"></canvas></button>
+  <button id="mapbtn" aria-label="Map" data-tip="Map: where the roads go"><canvas class="px" data-ic="map" width="16" height="16" style="width:26px;height:26px"></canvas></button>
   <button id="zin" aria-label="Zoom in">+</button>
   <button id="zout" aria-label="Zoom out">&#8722;</button>
 </div>

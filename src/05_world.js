@@ -79,7 +79,7 @@ function newState(look, name, dogName) {
     v: 2, seed: 1 + Math.floor(Math.random() * 1e9), day: 1, min: 0, weather: 'clear', next: 'overcast',
     energy: 100, hp: 100, tool: 'hand', sel: 's_mustard', can: 12, barrel: 24,
     inv: { s_mustard: 14, s_scrub: 4, s_potato: 4, peaches: 1 },
-    built: {}, builtDay: {}, zone: 'home', zones: {}, seenZone: { home: 1 },
+    built: {}, builtDay: {}, zone: 'home', zones: {}, seenZone: { home: 1 }, marks: {}, mapSeen: {},
     npc: {}, flags: {}, stats: {}, seen: {}, goal: 0, ev: newEvents(),
     look: look, name: name, dogName: dogName,
     px: 16.5 * TS, py: 19 * TS + 22, dir: 0, dog: null,
