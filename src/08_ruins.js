@@ -87,7 +87,7 @@ function makeFloor(floor) {
   }
   R.floor = floor; R.map = map; R.up = up; R.down = down;
   R.crates = []; R.enemies = [];
-  R.path = []; R.target = null; R.crate = null; R.goal = null; R.cd = 0; R.shake = 0;
+  R.path = []; R.target = null; R.crate = null; R.goal = null; R.cd = 0; R.shake = 0; R.swing = 0; R.recoil = 0; R.foe = null;
   var specials = [];
   if (floor === 1) specials.push([['part', 1], ['scrap', 2]]);
   if (floor === 2) {
@@ -190,17 +190,24 @@ function ruinTap(wx, wy) {
   if (!rPass(tx, ty)) return;
   R.path = bfs(rPass, pt[0], pt[1], function (x, y) { return x === tx && y === ty; }) || [];
 }
+/* the swing starts now; the blow lands partway through it, in strike() */
 function attack(e) {
   R.cd = 0.45;
+  R.swing = SWING_T; R.foe = e; R.struck = false;
+}
+function strike(e) {
+  if (!e || R.enemies.indexOf(e) < 0) return;
   e.hp -= G.built.shop ? 2 : 1;
   e.flash = 0.18; e.awake = true;
   var dx = e.x - G.rx, dy = e.y - G.ry, d = Math.sqrt(dx * dx + dy * dy) || 1;
   var nx = e.x + dx / d * 7, ny = e.y + dy / d * 7;
   if (rPass(Math.floor(nx / TS), Math.floor((ny - 4) / TS))) { e.x = nx; e.y = ny; }
-  R.swing = 0.18;
   sfx('hit');
-  puff(e.x, e.y - 10, e.type === 'wisp' ? '#a7ffcb' : '#ffd27a', 6, 60);
+  var spark = e.type === 'wisp' ? '#a7ffcb' : '#ffd27a';
+  impact(e.x - dx / d * 8, e.y - 12 - dy / d * 4, spark, e.hp <= 0 ? 0.1 : 0.055, e.hp <= 0);
+  puff(e.x, e.y - 10, spark, 6, 60);
   if (e.hp <= 0) {
+    R.shake = Math.max(R.shake, 0.1);
     R.enemies.splice(R.enemies.indexOf(e), 1);
     R.target = null;
     sfx('poof');
@@ -223,6 +230,9 @@ function hurt(e) {
   var dmg = Math.ceil(ENEMY[e.type].dmg * (G.built.clinic ? 0.7 : 1));
   G.hp = Math.max(0, G.hp - dmg);
   R.shake = 0.22;
+  var ax = G.rx - e.x, ay = G.ry - e.y, d = Math.sqrt(ax * ax + ay * ay) || 1;
+  R.recoil = 0.16; R.rcx = ax / d; R.rcy = ay / d;
+  burst(G.rx - ax / d * 6, G.ry - 18, '#ff8a70');
   sfx('hurt');
   floatText(G.rx, G.ry - 40, '-' + dmg, '#ff8a70');
   updateHud();
@@ -262,7 +272,11 @@ function updateRuin(dt) {
   if (!R || R.dead) return;
   P.moving = false;
   R.cd -= dt;
-  if (R.swing > 0) R.swing -= dt;
+  if (R.recoil > 0) R.recoil -= dt;
+  if (R.swing > 0) {
+    R.swing -= dt;
+    if (!R.struck && 1 - R.swing / SWING_T >= SWING_HIT) { R.struck = true; strike(R.foe); if (!R || R.dead) return; }
+  }
   if (R.shake > 0) R.shake -= dt;
   var pt = ruinTile(), i;
   if (R.target && R.enemies.indexOf(R.target) < 0) R.target = null;
@@ -316,8 +330,15 @@ function updateRuin(dt) {
     if (dist < TS * 5.5) e.awake = true;
     if (!e.awake) continue;
     e.cd -= dt; e.re -= dt;
+    if (e.lunge > 0) e.lunge -= dt;
+    /* a wind-up you can see, then the lunge; it only lands if you're still close */
+    if (e.wind > 0) {
+      e.wind -= dt;
+      if (e.wind <= 0) { e.wind = 0; e.lunge = 0.16; if (dist < 38) { hurt(e); if (!R || R.dead) return; } }
+      continue;
+    }
     if (dist < 30) {
-      if (e.cd <= 0) { e.cd = 1.25; e.x += ax / (dist || 1) * 5; e.y += ay / (dist || 1) * 5; hurt(e); if (!R || R.dead) return; }
+      if (e.cd <= 0) { e.cd = 1.25; e.wind = 0.3; }
       continue;
     }
     if (e.re <= 0) {

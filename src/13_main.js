@@ -185,15 +185,18 @@ function step(dt) {
     updateAudio(dt);
     return;
   }
+  /* hit-stop: a blow freezes the action for a few frames so it lands */
+  var wdt = dt;
+  if (hitStop > 0) { hitStop -= dt; wdt = 0; }
   if (!paused()) {
-    G.min += dt / MIN_SEC;
+    G.min += wdt / MIN_SEC;
     if (G.min >= DAY_END) { G.min = DAY_END; goSleep(true); }
-    else if (R) updateRuin(dt);
-    else { updatePlayer(dt); travelStep(); updateNpcs(dt); updateDog(dt); }
+    else if (R) updateRuin(wdt);
+    else { updatePlayer(wdt); travelStep(); updateNpcs(dt); updateDog(dt); }
     edgeScroll(dt);
   }
   updateDialog(dt);
-  updateFx(dt);
+  updateFx(wdt);
   tickAcc += dt; saveAcc += dt;
   if (tickAcc > 0.3) { tickAcc = 0; if (sizeDrifted()) onResize(); exploreTick(); updateHud(); updateGoal(); if (!paused()) events(); }
   if (saveAcc > 30 && !paused()) { saveAcc = 0; saveGame(); }

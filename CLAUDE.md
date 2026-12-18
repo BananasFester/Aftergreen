@@ -26,6 +26,7 @@ python3 tests/cloud.py   # account save against a mock of window.claude
 python3 tests/place.py   # placing decorations
 python3 tests/touch.py   # taps land under the finger, near misses still count
 python3 tests/map.py     # the map, Walt's spots, walking to a place from the map
+python3 tests/fight.py   # swings land mid-swing, enemies wind up before they bite
 python3 tests/balance.py # 50-day farming bot
 python3 tests/healed.py  # screenshots of the healed valley and weather
 ```
@@ -55,6 +56,7 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `15_events` | gatherings, notice board, Hollis and drifters at the post, Odette's counter, fishing, storm nights |
 | `16_places` | art for houses, ruined shells, furniture and the props of the new places |
 | `17_map` | Walt's map: the map sheet, what you've seen of each place, his six hidden spots, walking to a place, Nettie recognizing his hand |
+| `18_moves` | how bodies and tools move: tool art, wind-up and strike, the swing smear, impact sparks, hit-stop, enemy flash and lunge |
 
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.

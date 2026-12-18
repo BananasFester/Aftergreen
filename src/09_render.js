@@ -378,7 +378,7 @@ function drawValley(t) {
   });
   visitorsHere().forEach(function (v) { list.push({ y: v.y, fn: function () { drawPerson(v.look, v.x, v.y, v.dir || 0, false, 0); } }); });
   if (G.dog) list.push({ y: G.dog.y, fn: drawDog });
-  if (!G.demo) list.push({ y: G.py, fn: function () { drawPerson(G.look, G.px, G.py, G.dir, P.moving, P.dist); if (P.act) swingFx(G.px, G.py, G.dir, P.act.kind, 1 - P.actT / (ACT_TIME[P.act.kind] || 0.2)); } });
+  if (!G.demo) list.push({ y: G.py, fn: function () { drawActor(G.look, G.px, G.py, G.dir, P.moving, P.dist, P.act ? taskAnim(P.act, 1 - P.actT / (ACT_TIME[P.act.kind] || 0.2)) : null); } });
   list.sort(function (a, b) { return a.y - b.y; });
   for (var n = 0; n < list.length; n++) {
     var e = list[n];
@@ -397,6 +397,7 @@ function drawValley(t) {
   });
   visitorsHere().forEach(function (v) { if (!dialogOpen() && v.news) bubble(Math.round(v.x), Math.round(v.y - 46), v.news, t); });
   drawParts();
+  drawBursts();
   applyLight(t);
   ctx.setTransform(k, 0, 0, k, -Math.round(cam.x * k), -Math.round(cam.y * k));
   drawGlows(t, x0, y0, x1, y1);
@@ -405,23 +406,6 @@ function drawValley(t) {
   drawFloats();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   drawWeather(t);
-}
-function swingFx(x, y, dir, kind, p) {
-  var fx = dir === 1 ? -1 : dir === 2 ? 1 : 0, fy = dir === 3 ? -1 : dir === 0 ? 1 : 0;
-  var hx = x + fx * 14 + (fy ? 9 : 0), hy = y - 14 + fy * 8;
-  ctx.save(); ctx.translate(hx, hy);
-  var sgn = dir === 1 ? -1 : 1;
-  ctx.rotate(sgn * (-1.1 + p * 2.1));
-  if (kind === 'till' || kind === 'hit') {
-    ctx.fillStyle = '#b98452'; ctx.fillRect(-1.5, -14, 3, 16);
-    ctx.fillStyle = '#c4ccd0'; ctx.fillRect(sgn > 0 ? 0 : -8, -16, 8, 4);
-  } else if (kind === 'water') {
-    ctx.rotate(-sgn * (-1.1 + p * 2.1));
-    ctx.fillStyle = '#7fa9c4'; ctx.fillRect(-5, -5, 10, 9); ctx.fillRect(sgn > 0 ? 4 : -10, -4, 6, 3);
-  } else if (kind === 'plant' || kind === 'harvest') {
-    ctx.fillStyle = '#e8bd94'; ctx.fillRect(-2, -3, 5, 5);
-  }
-  ctx.restore();
 }
 function drawFlame(x, y, t) {
   for (var i = 0; i < 7; i++) {
@@ -593,16 +577,16 @@ function drawRuinScene(t) {
     list.push({ y: e.y, fn: function () {
       var fr = enemySprites[e.type][Math.floor(t * (e.awake ? 8 : 2) + e.x) % 2], bob = e.type === 'wisp' ? Math.sin(t * 4 + e.y) * 3 - 8 : 0;
       shadow(e.x, e.y, e.type === 'hound' ? 14 : 9, 3.5);
-      var face = G.rx < e.x ? -1 : 1;
-      ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y + bob)); ctx.scale(face, 1);
-      if (e.flash > 0) ctx.globalAlpha = 0.45;
-      ctx.drawImage(fr, -fr.width / 2, -fr.height + 4);
+      var face = G.rx < e.x ? -1 : 1, off = foeOffset(e), sq = e.flash > 0 ? e.flash / 0.18 : 0;
+      if (e.wind > 0) sq = -0.6 * (1 - e.wind / 0.3);
+      ctx.save(); ctx.translate(Math.round(e.x + off[0]), Math.round(e.y + bob + off[1])); ctx.scale(face * (1 + 0.18 * sq), 1 - 0.16 * sq);
+      ctx.drawImage(e.flash > 0.08 ? whiteOf(fr) : fr, -fr.width / 2, -fr.height + 4);
       ctx.restore();
     } });
   });
   list.push({ y: G.ry, fn: function () {
-    drawPerson(G.look, G.rx, G.ry, G.dir, P.moving, P.dist);
-    if (R.swing > 0) swingFx(G.rx, G.ry, G.dir, 'hit', 1 - R.swing / 0.18);
+    var rc = R.recoil > 0 ? [R.rcx * 4 * R.recoil / 0.16, R.rcy * 3 * R.recoil / 0.16] : null;
+    drawActor(G.look, G.rx, G.ry, G.dir, P.moving, P.dist, R.swing > 0 ? { tool: 'bar', p: 1 - R.swing / SWING_T, hit: SWING_HIT } : null, rc);
   } });
   list.sort(function (a, b) { return a.y - b.y; });
   list.forEach(function (e) { e.fn(); });
@@ -613,6 +597,7 @@ function drawRuinScene(t) {
     ctx.fillStyle = '#e5624d'; ctx.fillRect(e.x - 10, e.y - 33, 20 * e.hp / max, 3);
   });
   drawParts();
+  drawBursts();
   lightG.globalCompositeOperation = 'source-over';
   lightG.fillStyle = R.floor === 1 ? 'rgb(86,80,96)' : R.floor === 2 ? 'rgb(58,54,74)' : 'rgb(38,36,56)';
   lightG.fillRect(0, 0, lightCv.width, lightCv.height);

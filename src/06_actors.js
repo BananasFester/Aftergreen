@@ -115,6 +115,7 @@ function finishTask(t) {
       shakes[i] = 0.25;
       sfx(o[0] === OBJ.DEADTREE || o[0] === OBJ.LOG ? 'chop' : 'break');
       puff(wx, wy - 8, o[0] === OBJ.DEADTREE || o[0] === OBJ.LOG ? '#a5784c' : '#9b958c', 7);
+      impact(wx, wy - 10, o[0] === OBJ.DEADTREE || o[0] === OBJ.LOG ? '#e8c890' : '#ffe9b0', o[1] <= 0 ? 0.07 : 0.04, o[1] <= 0);
       if (o[1] <= 0) breakObj(i, o[0], wx, wy); else keep = true;
     }
   } else if (t.kind === 'use') {
@@ -399,4 +400,5 @@ function updateFx(dt) {
     if (p.t > p.life) parts.splice(i, 1);
   }
   Object.keys(shakes).forEach(function (k) { shakes[k] -= dt; if (shakes[k] <= 0) delete shakes[k]; });
+  updateBursts(dt);
 }
