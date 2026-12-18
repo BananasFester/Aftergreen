@@ -68,7 +68,7 @@ function sfx(kind, o) {
   sfxLast[kind] = now;
   var src = AC.createBufferSource(), g = AC.createGain();
   src.buffer = list[Math.floor(Math.random() * list.length)];
-  src.playbackRate.value = kind === 'goal' || kind === 'build' || kind === 'heart' || kind === 'sleep' || kind === 'gift' ? 1 : 0.94 + Math.random() * 0.12;
+  src.playbackRate.value = (o && o.rate ? o.rate : 1) * (kind === 'goal' || kind === 'build' || kind === 'heart' || kind === 'sleep' || kind === 'gift' ? 1 : 0.94 + Math.random() * 0.12);
   g.gain.value = mix[0] * (o && o.vol !== undefined ? o.vol : 1);
   src.connect(g); g.connect(sfxGain);
   src.start();

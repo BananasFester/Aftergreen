@@ -39,7 +39,7 @@ function refreshSolid() {
 }
 
 /* ---------- new game ---------- */
-function newNpc() { return { here: false, zone: 'home', x: 0, y: 0, dir: 0, pts: 0, talk: 0, gift: 0, seen: {}, court: false, partner: false, quest: 0, arrived: 0 }; }
+function newNpc() { return { here: false, zone: 'home', x: 0, y: 0, dir: 0, pts: 0, talk: 0, gift: 0, seen: {}, court: false, partner: false, quest: 0, arrived: 0, asked: 0 }; }
 function initialTox() {
   var tox = new Array(NT), x, y;
   for (y = 0; y < MH; y++) for (x = 0; x < MW; x++) {

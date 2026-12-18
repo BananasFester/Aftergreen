@@ -7,15 +7,15 @@ function C(list) { return { choices: list }; }
 var INTRO = [
   N("For months the radio said it under the static. \"This is Greenhollow. There's green here. Come home.\""),
   N("You walked nine days to find it."),
-  N("Greenhollow is grey. The pond is sick. The radio tower leans, silent."),
+  N("Greenhollow is grey.| The pond is sick.| The radio tower leans, silent."),
   N("On the step of the only standing shack sits a tin of seeds. The label says FOR WHOEVER COMES."),
-  Y("Alright. If there's no green here yet, I'll make some.")
+  Y("Alright.|| If there's no green here yet, I'll make some.")
 ];
 
 var DOG_SCENE = [
   N("A thin dog has been watching you work. It sits down just close enough to be counted."),
   Y("You hungry? You can stay. I'll call you {dog}."),
-  N("{dog} thumps its tail once, like it had already decided.")
+  N("{dog} thumps its tail once,| like it had already decided.")
 ];
 
 var TALK = {
@@ -24,11 +24,11 @@ var TALK = {
       N("A woman with a canvas pack comes up the road and stops at the end of your drive. She looks around for a long time."),
       S("So the voice on the radio is a real person. I half figured it was a loop nobody turned off."),
       S("I'm Juniper. I'm a medic. Or I was, back when there was a clinic to be a medic in."),
-      S("When the radio said green, I was picturing... more of it.", "think"),
+      S("When the radio said green, I was picturing...|| more of it.", "think"),
       C([
         { t: "We're working on it.", pts: 20, flag: ["j_hope", "work"], then: [S("Working on it. Alright. That's more than most places manage.", "happy")] },
         { t: "Honestly? It's mostly dirt.", pts: 15, flag: ["j_hope", "honest"], then: [S("Ha. Honest. I can work with honest.", "happy")] },
-        { t: "Stay and help me make it true.", pts: 35, flag: ["j_hope", "together"], then: [S("...Okay. Nobody's asked me to help make anything in a long while.", "blush")] }
+        { t: "Stay and help me make it true.", pts: 35, flag: ["j_hope", "together"], then: [S("...|Okay.|| [blush]Nobody's asked me to help make anything in a long while.", "think")] }
       ]),
       S("There's an old clinic on Harlow Street, past the lane. Sign's still up. I think I'll take it."),
       S("If you bleed on something, come find me there. Tell me first.")
@@ -44,7 +44,7 @@ var TALK = {
     g2: "I keep catching myself humming. Very unprofessional.",
     courting: ["Hi. I was thinking about you. In a completely medical way. No, that's worse.", "Walk with me later? I'll pretend I'm checking your posture."],
     partner: ["Morning, you. The coffee's imaginary, but I made it with love.", "Come here. No reason. I checked, you're healthy. Just come here."],
-    gift: { loved: "Oh. Where did you even find this? ...Thank you.", liked: "That's kind. I'll put it somewhere the dust can't get it.", neutral: "Sure. Everything gets used eventually.", hated: "Is this a hint that I should fix something? I only fix people." },
+    gift: { loved: "Oh.| Where did you even find this?|| [blush]...Thank you.", liked: "That's kind. I'll put it somewhere the dust can't get it.", neutral: "Sure. Everything gets used eventually.", hated: "Is this a hint that I should fix something? I only fix people." },
     quest: {
       item: "medkit", project: "clinic",
       ask: [S("Can I ask you for something?", "think"), S("The pharmacy on the north road had a field kit in the back. Steel case, green stripe."), S("I can't run a clinic out of my coat pockets. Try the second floor, if there's still a floor.")],
@@ -54,15 +54,15 @@ var TALK = {
     hearts: {
       2: [N("Juniper is writing in a small book with a cracked cover. She doesn't close it when you sit."),
         S("Don't look so worried. It's a ledger. Names from the clinic."),
-        S("I write them down so somebody remembers they were here.", "sad"),
+        S("I write them down|| so somebody remembers they were here.", "sad"),
         C([
           { t: "Tell me about one of them.", pts: 30, flag: ["ledger", "asked"], then: [S("Mr. Abernathy. Brought me one radish a week like it was gold. It was, honestly.", "happy"), S("He'd like that you're growing things.")] },
           { t: "That sounds heavy to carry.", pts: 15, then: [S("It is. It's supposed to be. But thank you for noticing.")] },
-          { t: "Add the living ones too.", pts: 40, flag: ["ledger", "living"], then: [S("...A second page.", "surprised"), S("Huh. I hadn't thought of that.", "blush")] }
+          { t: "Add the living ones too.", pts: 40, flag: ["ledger", "living"], then: [S("...|A second page.", "surprised"), S("Huh.|| [blush]I hadn't thought of that.", "think")] }
         ])],
       4: [N("You find Juniper by the fire long after everyone else has gone in."),
         S("I locked the clinic when I left. Did I ever tell you that?"),
-        S("There was nothing left in it. And I still turned the key.", "sad"),
+        S("There was nothing left in it.|| And I still turned the key.", "sad"),
         C([
           { t: "So someone could come back to it.", pts: 35, then: [S("So someone could. Maybe me, with you, some day, with an actual plan.", "happy")] },
           { t: "Because it was still yours.", pts: 30, then: [S("Yeah. I think I wasn't done with it yet.")] },
@@ -70,17 +70,17 @@ var TALK = {
         ]),
         S("Go to bed. I'll put the fire out.")],
       6: [S(function (G) { return G.flags.ledger === "living" ? "I did what you said. I started the second page. Living people." : "I started a second page in the ledger. Only living people go on it."; }),
-        S("Guess who's at the top. Go on.", "happy"),
+        S("Guess who's at the *top*.| Go on.", "happy"),
         C([
           { t: "{dog}?", pts: 15, then: [S("The dog is second. Try again.", "happy")] },
-          { t: "Me?", pts: 40, then: [S("Don't look so pleased. ...Look a little pleased.", "blush")] },
+          { t: "Me?", pts: 40, then: [S("Don't look so pleased.|| [blush]...Look a little pleased.", "happy")] },
           { t: "You, I hope.", pts: 40, then: [S("...That's a new one. I'll have to write myself in.", "surprised")] }
         ]),
         S(function (G) { return G.flags.j_hope === "together" ? "You asked me to help make it true. I think I've started believing it." : "I think I've started believing this place might actually work."; }, "happy")]
     },
     court: { yes: [S("Is this... Nobody's given me flowers since the city.", "surprised"), S("Yes. Obviously yes. Don't let it go to your head.", "blush")], notYet: [S("That's sweet. Let's get to know each other first.", "happy")], taken: [S("I think your heart's already somewhere else. That's alright.", "sad")] },
-    promise: [S("I'm not good at asking for things. So I'm just going to tell you.", "think"), S("I want to stay. Not in the valley. Here. With you.", "blush"),
-      C([{ t: "Then stay.", pts: 60, partner: true, then: [S("Good. That's settled. I get the side of the cabin with the window.", "happy")] }, { t: "There's nothing I want more.", pts: 60, partner: true, then: [S("Oh, don't make me cry, I'm dehydrated enough.", "happy")] }, { t: "I need a little more time.", pts: 0, later: true, then: [S("Then take it. I'm not going anywhere.")] }])]
+    promise: [S("I'm not good at asking for things. So I'm just going to tell you.", "think"), S("I want to stay.| Not in the valley.|| Here. With you.", "blush"),
+      C([{ t: "Then stay.", pts: 60, partner: true, then: [S("Good. That's settled. I get the side of the cabin with the window.", "happy")] }, { t: "There's nothing I want more.", pts: 60, partner: true, then: [S("[sad]Oh, don't make me cry,| [happy]I'm dehydrated enough.")] }, { t: "I need a little more time.", pts: 0, later: true, then: [S("Then take it. I'm not going anywhere.")] }])]
   },
 
   cal: {
@@ -107,7 +107,7 @@ var TALK = {
     g2: "Frogs. At the pond. I checked twice. I'm not tired.",
     courting: ["Hey. I saved you the good wrench. That's a big deal. Ask anyone.", "I had a thought about you. Then several. It got inefficient."],
     partner: ["Morning. I fixed the squeak in the door. You're welcome, love.", "I checked the pipes twice so I could stay in bed longer. Efficiency."],
-    gift: { loved: "...You went looking for this. For me. Okay. Okay. Thank you.", liked: "Useful. Thank you.", neutral: "I'll find a place for it.", hated: "I'm not sure what I'm meant to do with this. I'll hold it for a while." },
+    gift: { loved: "...|You went looking for this.| For me.|| [blush]Okay. Okay. Thank you.", liked: "Useful. Thank you.", neutral: "I'll find a place for it.", hated: "I'm not sure what I'm meant to do with this. I'll hold it for a while." },
     quest: {
       item: "binder", project: "shop",
       ask: [S("Your pump's good. Your arms will give out before it does."), S("The depot had the old waterworks binders. Pump schematics."), S("Bring me one and I'll build sprinklers. Lower floor, probably, under the fallen shelves.")],
@@ -117,29 +117,29 @@ var TALK = {
     hearts: {
       2: [N("Cal sits under the radio tower, turning a small dial a hair at a time."),
         S("Ninety-one point six. My brother said if he made it south, he'd broadcast there."),
-        S("Three years. Static every night.", "sad"),
+        S("Three years.|| Static every night.", "sad"),
         C([
           { t: "We'll listen together.", pts: 40, flag: ["mateo", "together"], then: [S("...Okay. Pull up a crate. The trick is to not expect anything.", "happy")] },
           { t: "What was he like?", pts: 30, flag: ["mateo", "asked"], then: [S("Loud. Late. Sang the wrong words with total confidence.", "happy")] },
           { t: "What if he doesn't?", pts: 10, then: [S("Then I'll have listened. That's something a brother can do.")] }
         ])],
       4: [S("I've got one spoonful of coffee left. I was saving it for a good day."),
-        S("I think the good day was last week and I missed it.", "sad"),
+        S("I think the good day was last week|| and I missed it.", "sad"),
         C([
           { t: "Make it today.", pts: 40, then: [S("Today. Alright. Two cups, half a spoon each. Terrible. Perfect.", "happy")] },
           { t: "Save it. There'll be better ones.", pts: 30, then: [S("Better ones. You say that like you know. You might, actually.", "think")] },
           { t: "Give it to Nettie.", pts: 20, then: [S("Nettie would drink it and tell me it's weak. She'd be right.", "happy")] }
         ])],
       6: [N("A crackle on 91.6. Someone laughing, far off. Then only static."),
-        S("Did you hear that? Tell me you heard that.", "surprised"),
+        S("Did you *hear* that?| Tell me you heard that.", "surprised"),
         C([
           { t: "I heard it.", pts: 35, then: [S("Good. Then I'm not losing it. Or we both are.", "happy")] },
-          { t: "It sounded like someone happy.", pts: 40, then: [S("He laughed like that. Stupidly. Like that.", "sad")] }
+          { t: "It sounded like someone happy.", pts: 40, then: [S("He laughed like that.| [happy]Stupidly.|| [sad]Like that.")] }
         ]),
         S(function (G) { return G.flags.mateo === "together" ? "You listened with me every time. You didn't have to." : "I'm going to keep listening. It'd be nice to have company."; }, "blush")]
     },
     court: { yes: [S("Oh. Flowers. For... me.", "surprised"), S("Yes. I'm going to need a vase. I'm going to build a vase.", "blush")], notYet: [S("I'm flattered. Slow down, though. I like to measure twice.", "think")], taken: [S("I think that's meant for someone else. It's okay.", "sad")] },
-    promise: [S("I ran the numbers. I'm better here than anywhere else. By a wide margin."), S("The margin is you.", "blush"),
+    promise: [S("I ran the numbers. I'm better here than anywhere else. By a wide margin."), S("||The margin is you.", "blush"),
       C([{ t: "Stay with me.", pts: 60, partner: true, then: [S("Good. Great. I'll move my tools. Not all of them. Most of them.", "happy")] }, { t: "Show me the math later.", pts: 60, partner: true, then: [S("It's mostly hearts. I didn't expect that either.", "blush")] }, { t: "I need a little more time.", pts: 0, later: true, then: [S("Take it. I'm very patient. I fix water.")] }])]
   },
 
@@ -165,13 +165,13 @@ var TALK = {
     acid: ["Nasty stuff. Sit it out. The ground will forgive you."],
     rain: ["Oh, that's the good one. Smell that!"],
     g1: "Bees. One bee. I'm counting it.",
-    g2: "Walt, you should see this. ...Sorry, kiddo. I talk to him sometimes.",
+    g2: "[happy]Walt, you should see this.|| [sad]...Sorry, kiddo. I talk to him sometimes.",
     courting: [], partner: [],
     gift: { loved: "Oh, aren't you sweet. Look at that color.", liked: "That'll do nicely. Sit, tell me your troubles.", neutral: "Hm. Into the cart it goes.", hated: "What am I, a magpie?" },
     quest: {
       item: "seedjar", project: "shed",
       ask: [S("I had a jar of pear seeds. Walt's. I lost it at the depot when the roof came down.", "sad"), S("I'm not asking you to risk your neck. I'm asking you to keep a good eye out.")],
-      done: [S("...That's his handwriting on the lid. Oh, kiddo.", "sad"), S("Put up a little shed and I'll keep this place in seeds till I'm dust.", "happy")],
+      done: [S("...|That's his handwriting on the lid.|| Oh, kiddo.", "sad"), S("Put up a little shed and I'll keep this place in seeds till I'm dust.", "happy")],
       built: [S("Every third morning, look on your step.", "happy")]
     },
     hearts: {
@@ -185,12 +185,12 @@ var TALK = {
         { give: [["s_moon", 2], ["s_bean", 2]] }],
       4: [S("This was Walt's. Keeps the sun off and the bad thoughts out."),
         C([
-          { t: "Tell me about him.", pts: 40, then: [S("He was wrong about most things and right about me.", "blush")] },
+          { t: "Tell me about him.", pts: 40, then: [S("He was wrong about most things|| and right about me.", "blush")] },
           { t: "I couldn't take that.", pts: 20, then: [S("You can and you will. It's a hat, not a kidney.", "happy")] }
         ]),
         S("There. Now you look like you belong to a garden.", "happy"), { hat: true }],
       6: [S("We're planting the pear today. Dig there. Not there. There.", "happy"),
-        S("When it fruits, you tell it about me. And about him."),
+        S("When it fruits, you tell it about me.|| [sad]And about him."),
         C([
           { t: "You'll tell it yourself.", pts: 40, then: [S("Stubborn. Good. I'll try.", "blush")] },
           { t: "I promise.", pts: 40, then: [S("I know you will.", "happy")] }
@@ -210,7 +210,7 @@ TALK.theo = {
     C([
       { t: "I'm not lost. I'm staying.", pts: 30, flag: ["t_first", "staying"], then: [S("...Huh. That's a new one.", "surprised")] },
       { t: "Catch anything?", pts: 20, then: [S("Not yet. Never in a hurry, though. Fish can tell.", "happy")] },
-      { t: "Three years alone? Are you alright?", pts: 25, flag: ["t_first", "asked"], then: [S("Nobody's asked me that in a long time. I'm... getting there.", "sad")] }
+      { t: "Three years alone? Are you alright?", pts: 25, flag: ["t_first", "asked"], then: [S("Nobody's asked me that in a long time.|| [think]I'm...| getting there.", "sad")] }
     ]),
     S("The cabin up the path is mine. Come by if you like. Bring something to carve, or nothing. Both are fine.")
   ],
@@ -220,7 +220,7 @@ TALK.theo = {
   t3: ["I stopped carving the birds I'm missing. Started carving the ones I'm seeing.", "This valley had a name for every bend in the creek. I'm teaching them to you so they don't get lost.", "I didn't think I wanted people around. Turns out I just wanted the right ones."],
   dust: ["Dust's hard on the fish. Hard on everything."], acid: ["Stay out of the creek today. It stings."], rain: ["Rain on the creek. Best sound there is."],
   g1: "I saw a kingfisher this morning. Blue as anything. I sat down in the mud and just watched it.",
-  g2: "There are tadpoles in the shallows. Hundreds. I don't know why that made me cry, but it did.",
+  g2: "Tadpoles in the shallows. Hundreds.|| [sad]I don't know why that made me cry.| [happy]But it did.",
   courting: ["I carved you something. It's a wren. It's not very good. Keep it anyway.", "Walk the creek with me? I'll show you where the kingfisher nests."],
   partner: ["Morning. I made tea. It's pine needle. It's terrible. Drink it with me.", "I've been thinking about where to put the bird boxes. Near our window, I think."],
   gift: { loved: "Oh. ...I don't know what to say. I'm going to keep this somewhere safe.", liked: "That's thoughtful. Thank you.", neutral: "Thanks. I'll find a use for it.", hated: "Hm. I'm sure it's useful to somebody." },
@@ -233,15 +233,15 @@ TALK.theo = {
   hearts: {
     2: [N("Theo is turning a half-carved bird over in his hands. It's missing a wing."),
       S("This one's a mourning dove. I started it the week the ranger station closed."),
-      S("Never finished it. Couldn't decide if it was flying or falling.", "sad"),
+      S("Never finished it.| Couldn't decide if it was flying|| or falling.", "sad"),
       C([
-        { t: "Maybe it's landing.", pts: 40, flag: ["dove", "landing"], then: [S("...Landing.", "surprised"), S("I hadn't thought of that.", "happy")] },
+        { t: "Maybe it's landing.", pts: 40, flag: ["dove", "landing"], then: [S("...|Landing.", "surprised"), S("||I hadn't thought of that.", "happy")] },
         { t: "You could finish it now.", pts: 30, then: [S("Maybe. I think I'm almost ready to.")] },
         { t: "Leave it. It's honest.", pts: 20, then: [S("Yeah. Maybe it is.")] }
       ])],
     4: [N("You find Theo on the dock long after dark, line in the water, not really fishing."),
       S("The crew left in a truck. There wasn't room for everyone. I said I'd stay with the station.", "sad"),
-      S("I think I was waiting for them to come back. I think I knew they wouldn't."),
+      S("I think I was waiting for them to come back.|| [sad]I think I knew they wouldn't."),
       C([
         { t: "You were looking after the place for them.", pts: 30, then: [S("Yeah. I suppose I was.")] },
         { t: "You were waiting for us. You just didn't know it.", pts: 40, then: [S("...That's a kinder way to put it than I would have.", "blush")] },
@@ -251,7 +251,7 @@ TALK.theo = {
       S("Every morning I look at it and think, alright. Another day. Let's go see who's at the creek.", "happy")]
   },
   court: { yes: [S("Me? You're sure? I'm mostly beard and bad tea.", "surprised"), S("...Yes. Of course yes.", "blush")], notYet: [S("That's kind. I'm slow at this. Give me some time to know you.", "blush")], taken: [S("I think you've already got someone. That's alright. I'm happy for you.", "sad")] },
-  promise: [S("I'm not good with words. Birds, yes. Words, no.", "think"), S("I want to wake up where you are. That's the whole thing.", "blush"),
+  promise: [S("I'm not good with words. Birds, yes. Words, no.", "think"), S("I want to wake up where you are.|| That's the whole thing.", "blush"),
     C([{ t: "Then come home with me.", pts: 60, partner: true, then: [S("I'll bring the wren.", "happy")] }, { t: "I want that too.", pts: 60, partner: true, then: [S("Good. That's good. I'm going to go sit by the creek and be happy for a minute.", "happy")] }, { t: "Give me a little longer.", pts: 0, later: true, then: [S("I'm good at waiting. I'll wait for this.")] }])]
 };
 
@@ -287,14 +287,14 @@ TALK.odette = {
   hearts: {
     2: [N("Odette is sitting in the cab of the rig with the door open, the ledger on her knees."),
       S("This book has every trade I've made since the fuel ran out. Four years of them.", "think"),
-      S("Sometimes I read it at night. It's the only proof I've had that I talked to people.", "sad"),
+      S("Sometimes I read it at night.|| It's the only proof I've had that I talked to people.", "sad"),
       C([
         { t: "Read me one.", pts: 35, then: [S("Day forty. Two cans of beans for a pair of boots. The boots didn't fit. Kept them anyway.", "happy")] },
         { t: "You've got more proof now.", pts: 40, then: [S("...Yeah. I suppose I do.", "blush")] },
         { t: "That sounds lonely.", pts: 20, then: [S("It was. It's less now.")] }
       ])],
     4: [N("Odette finds you at the trading post at dusk and hands you a cold drink without saying anything."),
-      S("My dad's last run was out this way. He never came back from it.", "sad"),
+      S("My dad's last run was out this way.|| He never came back from it.", "sad"),
       S("I think I parked the rig here because this is as far as I could follow him."),
       C([
         { t: "Maybe he'd be glad you stopped here.", pts: 35, then: [S("Maybe. He did like people who kept their word.")] },
@@ -304,7 +304,7 @@ TALK.odette = {
     6: [S("I started a new ledger. Not for trades.", "happy"), S("Every good thing that happens in the valley. Somebody's got to write it down.", "happy")]
   },
   court: { yes: [S("Well. I didn't see that coming, and I see everything coming.", "surprised"), S("Yes. Write it down.", "blush")], notYet: [S("Let's not rush it. A good deal takes time.", "happy")], taken: [S("You've already made your deal, I think. I respect that.", "sad")] },
-  promise: [S("I'm going to be direct, because I've only got the one way of doing things.", "think"), S("I want to stop driving. For good. I want to stay with you.", "blush"),
+  promise: [S("I'm going to be direct, because I've only got the one way of doing things.", "think"), S("I want to stop driving. For good.|| I want to stay with you.", "blush"),
     C([{ t: "Then stay.", pts: 60, partner: true, then: [S("Deal. Shake on it. No, actually, come here.", "happy")] }, { t: "Nothing would make me happier.", pts: 60, partner: true, then: [S("I'm writing that down. In ink.", "happy")] }, { t: "Give me some time.", pts: 0, later: true, then: [S("I'll keep the engine warm.")] }])]
 };
 
@@ -316,7 +316,7 @@ TALK.ines = {
     C([
       { t: "Play something for us sometime?", pts: 30, flag: ["i_first", "play"], then: [S("If there's a room for it, I'll play for anyone who'll listen.", "happy")] },
       { t: "I don't hum.", pts: 20, then: [S("You do. It's nice. Don't stop.", "happy")] },
-      { t: "Welcome home, Ines.", pts: 35, then: [S("...Home. Yeah. I think it might be.", "blush")] }
+      { t: "Welcome home, Ines.", pts: 35, then: [S("...|Home.|| [blush]Yeah. I think it might be.", "think")] }
     ]),
     S("I'll take the meeting hall on Harlow Street. There's a piano in there with three keys that stick. We'll get along.")
   ],
@@ -333,21 +333,21 @@ TALK.ines = {
     item: "songbook", project: "hall",
     ask: [S("I have to ask you a favor. It's a strange one.", "think"), S("On the walk here I hid from a dust storm in the old pharmacy. I left my songbook in there. Red cover, water stains."),
       S("It's probably still on the second floor. Twenty years of songs. If you find it, I'll fix up the hall with you and we'll have a real concert.")],
-    done: [S("My songbook. My songbook!", "surprised"), S("It's all here. Even the bad ones. Thank you. Let's fix up the hall at the workbench.", "happy")],
+    done: [S("My songbook.|| My *songbook!*", "surprised"), S("It's all here. Even the bad ones. Thank you. Let's fix up the hall at the workbench.", "happy")],
     built: [S("A hall with a roof that doesn't leak, a stage, and a piano with only one sticky key.", "happy"), S("Every night's a concert now, if anyone wants one. And somebody always does.", "happy")]
   },
   hearts: {
     2: [N("Ines is sitting at the piano in the hall, playing the same five notes over and over."),
-      S("It's the start of a song my students wrote. They never finished it. The school closed first.", "sad"),
+      S("It's the start of a song my students wrote.| They never finished it.|| The school closed first.", "sad"),
       S("I keep trying to finish it for them and it keeps coming out wrong."),
       C([
         { t: "Maybe it's not yours to finish.", pts: 30, then: [S("Maybe. Maybe it's just mine to keep playing.")] },
-        { t: "Finish it with us. The whole valley.", pts: 40, flag: ["song", "valley"], then: [S("...Oh. That's the answer. That was the answer the whole time.", "surprised")] },
+        { t: "Finish it with us. The whole valley.", pts: 40, flag: ["song", "valley"], then: [S("...|Oh.|| [happy]That's the answer. That was the answer the whole time.", "surprised")] },
         { t: "Play me what you've got.", pts: 25, then: [S("Alright. It's short. Don't clap at the wrong part.", "happy")] }
       ])],
     4: [N("Ines finds you on Harlow Street at dusk, with her guitar on her back."),
       S("Can I tell you something? I almost didn't come. When I heard your radio, I mean.", "think"),
-      S("I'd been walking so long I forgot how to stop. Stopping felt like giving up."),
+      S("I'd been walking so long I forgot how to stop.|| [sad]Stopping felt like giving up."),
       C([
         { t: "Stopping can be the brave part.", pts: 40, then: [S("Yeah. It is, isn't it. Thank you for that.", "happy")] },
         { t: "I'm glad you stopped here.", pts: 35, then: [S("Me too. More than I know how to say. So I'll write it.", "blush")] },

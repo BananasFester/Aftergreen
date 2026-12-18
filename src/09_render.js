@@ -391,7 +391,9 @@ function drawValley(t) {
   drawCritters(t, x0, y0, x1, y1);
   PIDS.forEach(function (id) {
     var n = G.npc[id];
-    if (!npcHere(id) || dialogOpen()) return;
+    if (!npcHere(id)) return;
+    /* while they talk, a sign of how they feel replaces the news bubble */
+    if (dialogOpen()) { drawEmote(Math.round(n.x), Math.round(n.y - 46), speakerMood(id), t); return; }
     var news = npcNews(id);
     if (news) bubble(Math.round(n.x), Math.round(n.y - 46), news, t);
   });

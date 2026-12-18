@@ -117,7 +117,10 @@ function runDialog(who, script, done) {
   $('tools').classList.add('hidden');
   $('hint').classList.add('hidden');
   $('coach').classList.add('covered');
-  $('dialog').classList.remove('hidden');
+  var d = $('dialog');
+  d.classList.remove('hidden', 'open'); void d.offsetWidth; d.classList.add('open');
+  face.look = null; face.mood = '';
+  sceneStart(who);
   nextNode();
 }
 function nextNode() {
@@ -134,18 +137,24 @@ function nextNode() {
   showLine(node);
 }
 function showLine(node) {
-  var who = node.who !== undefined ? node.who : dlg.who, pv = $('portrait'), g = pv.getContext('2d');
+  var who = node.who !== undefined ? node.who : dlg.who, d = $('dialog');
   var name = '', look = null;
   if (who === 'you') { name = G.name; look = G.look; }
   else if (who) { var pp = PEOPLE[who] || VIS[who]; name = pp.n; look = pp.look; }
-  pv.style.display = look ? '' : 'none';
-  if (look) { g.clearRect(0, 0, 64, 64); g.drawImage(portrait(look, who, node.e || 'neutral'), 0, 0); }
+  d.classList.toggle('you', who === 'you');
+  d.classList.toggle('narr', !who);
+  d.style.setProperty('--acc', who === 'you' ? '#a9ae9f' : who ? (PBG[who] ? tint(PBG[who], 0.25) : '#a9ae9f') : 'transparent');
+  $('portrait').style.display = look ? '' : 'none';
   $('dwho').textContent = name;
   $('dhearts').textContent = who && PEOPLE[who] ? '♥ ' + hearts(who) : '';
   $('dname').style.display = name ? '' : 'none';
-  $('dtext').style.fontStyle = who ? 'normal' : 'italic';
-  dlg.full = fill(node.t); dlg.shown = 0; dlg.typing = true;
-  $('dtext').textContent = '';
+  dlg.line = parseLine(fill(node.t));
+  dlg.full = dlg.line.ch.join('');
+  dlg.shown = 0; dlg.wait = 0.08; dlg.typing = true; dlg.speaker = who;
+  if (look) setFace(look, who, MOODS[node.e] ? node.e : 'neutral'); else face.look = null;
+  var tx = $('dtext');
+  tx.textContent = '';
+  tx.classList.remove('fresh'); void tx.offsetWidth; tx.classList.add('fresh');
   $('dmore').textContent = 'tap to continue';
   $('dmore').style.visibility = 'hidden';
   dlg.pending = dlg.nodes.length && dlg.nodes[0].choices ? dlg.nodes.shift() : null;
@@ -154,34 +163,62 @@ function showChoices(node) {
   var box = $('choices');
   box.textContent = '';
   $('dmore').style.visibility = 'hidden';
-  node.choices.forEach(function (c) {
-    box.appendChild(btn(fill(c.t), '', function () {
+  node.choices.forEach(function (c, i) {
+    var b = btn(fill(c.t), '', function () {
       sfx('tick');
-      if (node.bare) { var after = c.fn; closeDialog(); if (after) after(); return; }
+      var then = typeof c.then === 'function' ? c.then() : c.then;
+      if (node.bare && !then) { var after = c.fn; closeDialog(); if (after) after(); return; }
       if (c.pts && PEOPLE[dlg.who]) addPts(dlg.who, c.pts);
       if (c.flag) G.flags[c.flag[0]] = c.flag[1];
       if (c.partner) { G.npc[dlg.who].partner = true; toast(PEOPLE[dlg.who].n + ' is your partner now.'); sfx('heart'); }
       if (c.later) G.npc[dlg.who].seen.promise = G.day;
       if (c.fn) c.fn();
-      if (c.then) dlg.nodes = c.then.concat(dlg.nodes);
+      if (then) dlg.nodes = then.concat(dlg.nodes);
       nextNode();
-    }));
+    });
+    b.style.animationDelay = (i * 0.06) + 's';
+    box.appendChild(b);
   });
 }
 function finishTyping() {
   dlg.typing = false;
-  $('dtext').textContent = dlg.full;
+  renderTyped($('dtext'), dlg.line, dlg.line.ch.length);
+  if (dlg.line.lastMood && face.look) setFace(face.look, face.who, dlg.line.lastMood);
+  face.mouth = 0;
   if (dlg.pending) { var p = dlg.pending; dlg.pending = null; showChoices(p); }
   else $('dmore').style.visibility = 'visible';
 }
+var TYPE_CPS = 60;
 function updateDialog(dt) {
-  if (!dlg.open || !dlg.typing) return;
-  var before = Math.floor(dlg.shown);
-  dlg.shown += dt * 70;
-  if (dlg.shown >= dlg.full.length) finishTyping();
-  else if (Math.floor(dlg.shown) !== before) {
-    $('dtext').textContent = dlg.full.slice(0, Math.floor(dlg.shown));
-    if (Math.floor(dlg.shown) % 4 === 0) sfx('blip', { vol: 0.35 });
+  if (!dlg.open) return;
+  drawFace(dt, dlg.typing && dlg.wait <= 0);
+  if (!dlg.typing) return;
+  var P = dlg.line;
+  if (dlg.wait > 0) { dlg.wait -= dt; face.mouth = 0; return; }
+  dlg.wait = 0;
+  var before = Math.floor(dlg.shown), budget = dt * TYPE_CPS;
+  /* type up to the next beat, mood change or pause, then hold */
+  while (budget > 0 && dlg.shown < P.ch.length) {
+    var k = Math.floor(dlg.shown), evs = P.ev[k];
+    if (evs && !evs.done) {
+      evs.done = true;
+      for (var e = 0; e < evs.length; e++) {
+        if (evs[e].mood && face.look) setFace(face.look, face.who, evs[e].mood);
+        if (evs[e].pause) dlg.wait += evs[e].pause;
+      }
+      if (dlg.wait > 0) break;
+    }
+    var step = Math.min(budget, 1 - (dlg.shown - k));
+    dlg.shown += step; budget -= step;
+    if (Math.floor(dlg.shown) > k) { var pz = punctPause(P, k); if (pz) { dlg.wait += pz; break; } }
+  }
+  var n = Math.floor(dlg.shown);
+  if (n >= P.ch.length && dlg.wait <= 0) { finishTyping(); return; }
+  if (n !== before) {
+    renderTyped($('dtext'), P, n);
+    var ch = P.ch[n - 1] || ' ';
+    face.mouth = /[a-z0-9]/i.test(ch) ? (/[aeiouAEIOU]/.test(ch) ? 2 : (n % 3 ? 1 : 0)) : 0;
+    if (/[a-z]/i.test(ch) && n % 3 === 0) sfx('blip', { vol: 0.3, rate: VOICE[dlg.speaker] || 1 });
   }
 }
 function advanceDialog() {
@@ -194,13 +231,16 @@ function closeDialog(force) {
   if (!dlg.open) return;
   dlg.open = false; dlg.nodes = []; dlg.pending = null; dlg.typing = false;
   $('dialog').classList.add('hidden');
+  $('dialog').classList.remove('open');
   $('choices').textContent = '';
   $('coach').classList.remove('covered');
   if (G && !G.demo) $('tools').classList.remove('hidden');
+  face.look = null;
   var done = dlg.done; dlg.done = null;
-  if (force) { dlg.waiting = []; return; }
+  if (force) { dlg.waiting = []; sceneEnd(); return; }
   if (done) done();
   if (!dlg.open && dlg.waiting.length) { var w = dlg.waiting.shift(); runDialog(w[0], w[1], w[2]); }
+  if (!dlg.open) sceneEnd();
 }
 function plantPear() {
   var spots = [[23, 23], [24, 23], [22, 24], [24, 24], [23, 25], [21, 22], [25, 25]], here = Z === 'home';

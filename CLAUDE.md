@@ -27,6 +27,7 @@ python3 tests/place.py   # placing decorations
 python3 tests/touch.py   # taps land under the finger, near misses still count
 python3 tests/map.py     # the map, Walt's spots, walking to a place from the map
 python3 tests/fight.py   # swings land mid-swing, enemies wind up before they bite
+python3 tests/talk.py    # line markup everywhere, beats and moods, openers, every heart-to-heart
 python3 tests/balance.py # 50-day farming bot
 python3 tests/healed.py  # screenshots of the healed valley and weather
 ```
@@ -57,13 +58,15 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `16_places` | art for houses, ruined shells, furniture and the props of the new places |
 | `17_map` | Walt's map: the map sheet, what you've seen of each place, his six hidden spots, walking to a place, Nettie recognizing his hand |
 | `18_moves` | how bodies and tools move: tool art, wind-up and strike, the swing smear, impact sparks, hit-stop, enemy flash and lunge |
+| `19_talk` | the deeper layer of everyday talk: openers that notice how you are, heart-to-hearts behind "Got a minute?", answers to "How are you holding up?", callbacks to old choices |
+| `20_scene` | how a conversation plays: line markup, typing with beats, living portraits (blink, mouth, mood effects), the speaker's emote, camera framing |
 
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.
 - Phone first: check at 390x844, keep touch targets large, never hide anything tappable under the HUD.
 - Screen to world goes through `toWorld` in `09_render`, which measures the canvas as shown. Don't size or map from `window.innerHeight`: an installed iPhone app can report it short, which stretches the picture away from the taps.
 - No emoji in the UI and no `alert()`. Wrap `localStorage` in try/catch.
-- Dialogue uses contractions and sounds like people talking.
+- Dialogue uses contractions and sounds like people talking. Keep lines short and let timing carry the feeling: in any line `|` holds a beat, `[sad]` (any portrait mood) changes the face from that point, and `*word*` leans on a word. `tests/talk.py` checks the markup in every line.
 - Sound uses real instrument samples and recorded foley only. No oscillator beeps or synth music.
 
 ## Places

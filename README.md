@@ -45,6 +45,7 @@ python3 tests/zones.py       # every place and room, neighbors moving between th
 python3 tests/touch.py       # taps land under the finger, even when the phone misreports the screen
 python3 tests/map.py         # the map, Walt's hidden spots, walking to a place from the map
 python3 tests/fight.py       # combat timing: swings, wind-ups, hit-stop
+python3 tests/talk.py        # dialogue: markup, beats and moods, openers, heart-to-hearts
 ```
 
 The other scripts in `tests/` cover account saving, placing decorations, farming pace and screenshots. Screenshots land in `tests/shots/`.

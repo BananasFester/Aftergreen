@@ -105,6 +105,26 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
 #dname{font-family:var(--disp);font-size:18px;color:var(--amber);line-height:1.2;display:flex;justify-content:space-between;gap:8px}
 #dhearts{font-family:var(--body);font-size:12px;color:#f08aa0;white-space:nowrap}
 #dtext{font-size:16px;line-height:1.45;margin-top:4px;min-height:70px;-webkit-user-select:none;user-select:none}
+#dtext em{font-style:normal;color:var(--amber)}
+#dtext.fresh{animation:txIn .18s ease-out}
+#dialog{border-left:4px solid var(--acc,transparent)}
+#dialog.open{animation:dlgIn .22s ease-out}
+#dialog.you .top{flex-direction:row-reverse}
+#dialog.narr #dtext{font-style:italic;text-align:center;color:#ddd5c2;min-height:0;padding:8px 6px}
+#dialog.narr #dtext em{font-style:italic}
+#choices button{animation:chIn .24s ease-out both}
+#portrait{transform-origin:50% 100%}
+#portrait.pop-happy{animation:popHappy .45s ease-out}
+#portrait.pop-surprised{animation:popSur .4s ease-out}
+#portrait.pop-sad{animation:popSad .7s ease-out}
+#portrait.pop-blush{animation:popBlush .5s ease-out}
+@keyframes dlgIn{from{opacity:0;transform:translateY(16px)}}
+@keyframes txIn{from{opacity:.25}}
+@keyframes chIn{from{opacity:0;transform:translateX(-10px)}}
+@keyframes popHappy{30%{transform:translateY(-6px)}60%{transform:translateY(0)}80%{transform:translateY(-2px)}}
+@keyframes popSur{15%{transform:translateY(-8px) scale(1.04)}40%{transform:translateX(-3px)}55%{transform:translateX(3px)}70%{transform:translateX(-2px)}}
+@keyframes popSad{40%{transform:translateY(4px) scale(.97)}}
+@keyframes popBlush{30%{transform:scale(1.05) rotate(-2deg)}}
 #dmore{font-size:12px;color:var(--dim);text-align:right}
 #choices{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 #choices button{text-align:left;line-height:1.3}

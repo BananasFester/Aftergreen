@@ -44,12 +44,9 @@ function talkTo(id) {
   }
   if (!script && T.promise && n.court && !n.partner && h >= 8 && n.seen.promise !== G.day) { n.seen.promise = G.day; script = T.promise; }
   if (!script) script = questScript(id);
-  if (!script) script = [S(chatter(id), n.partner || n.court ? 'happy' : 'neutral')];
+  if (!script) script = dailyLine(id);
   if (n.talk !== G.day) { n.talk = G.day; addPts(id, 15); }
-  var choices = [];
-  if (n.gift !== G.day && giftable().length) choices.push({ t: 'Give something', fn: function () { openGift(id); } });
-  choices.push({ t: 'See you around.' });
-  runDialog(id, script.concat([{ choices: choices, bare: true }]));
+  runDialog(id, script.concat([{ choices: dailyChoices(id), bare: true }]));
 }
 function giftable() {
   return Object.keys(G.inv).filter(function (k) { return ITEMS[k] && !ITEMS[k].quest && !ITEMS[k].seed && k !== 'compost' && count(k) > 0; });
