@@ -9,7 +9,10 @@ var NOISE, GRAIN, CRACK, BLOT, tilledCv, drops = [], critters = [];
 function zoomLimits() { return [Math.max(1, Math.round(DPR * 0.85)), Math.max(2, Math.round(DPR * 2.4))]; }
 function resize() {
   DPR = Math.min(3, window.devicePixelRatio || 1);
-  VW = window.innerWidth; VH = window.innerHeight;
+  /* measure the canvas itself: an installed iPhone app can report a window height that
+     leaves out the status bar, which stretches the picture away from where taps land */
+  var r = cvs.getBoundingClientRect();
+  VW = r.width || window.innerWidth; VH = r.height || window.innerHeight;
   cvs.width = Math.round(VW * DPR); cvs.height = Math.round(VH * DPR);
   var lim = zoomLimits();
   cam.k = clamp(cam.zoomed ? cam.k : Math.round(DPR * 1.3), lim[0], lim[1]);
@@ -60,7 +63,16 @@ function snapCam() {
   cam.x = t[0] - cvs.width / cam.k / 2; cam.y = t[1] - cvs.height / cam.k / 2;
   clampCam();
 }
-function toWorld(cx, cy) { return [cam.x + cx * DPR / cam.k, cam.y + cy * DPR / cam.k]; }
+/* screen point to world point, through the canvas as it is actually shown */
+function toWorld(cx, cy) {
+  var r = cvs.getBoundingClientRect(), sx = r.width ? cvs.width / r.width : DPR, sy = r.height ? cvs.height / r.height : DPR;
+  return [cam.x + (cx - r.left) * sx / cam.k, cam.y + (cy - r.top) * sy / cam.k];
+}
+/* the canvas changed size without a resize event (iOS does this when an app opens or the toolbar moves) */
+function sizeDrifted() {
+  var r = cvs.getBoundingClientRect();
+  return r.width > 0 && (Math.abs(r.width - VW) > 1 || Math.abs(r.height - VH) > 1);
+}
 
 /* ---------- textures ---------- */
 function makeTextures() {

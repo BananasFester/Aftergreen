@@ -145,7 +145,9 @@ function wire() {
     cloud.startedFresh = !cloud.readOk;
     startGame(true);
   });
-  window.addEventListener('resize', function () { resize(); if (G && !G.demo) snapCam(); });
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', function () { setTimeout(onResize, 300); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { saveGame(); audioHidden(true); } else { lastTs = 0; audioHidden(false); }
   });
@@ -164,6 +166,7 @@ function wire() {
   });
 }
 
+function onResize() { resize(); if (G && !G.demo) snapCam(); }
 function events() {
   if (R || paused() || placing) return;
   if (!G.dog && (G.stats.cleared || 0) >= 3 && !queue.length) dogArrives();
@@ -189,7 +192,7 @@ function step(dt) {
   updateDialog(dt);
   updateFx(dt);
   tickAcc += dt; saveAcc += dt;
-  if (tickAcc > 0.3) { tickAcc = 0; updateHud(); updateGoal(); if (!paused()) events(); }
+  if (tickAcc > 0.3) { tickAcc = 0; if (sizeDrifted()) onResize(); updateHud(); updateGoal(); if (!paused()) events(); }
   if (saveAcc > 30 && !paused()) { saveAcc = 0; saveGame(); }
   updateAudio(dt);
   if (gesture !== 'paint') updateCam(dt);

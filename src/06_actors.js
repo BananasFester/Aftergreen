@@ -238,6 +238,23 @@ function objHit(wx, wy) {
   }
   return null;
 }
+/* a near miss: the closest rubble, bush or ripe crop around the tap, when the tapped tile has nothing to do */
+function nearHit(wx, wy) {
+  var tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), best = null, bd = TS * 0.8;
+  for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+    var x = tx + dx, y = ty + dy;
+    if (!inMap(x, y)) continue;
+    var i = idx(x, y), o = G.objs[i], pl = G.plots[i], kind = null;
+    if (pl && pl.r) kind = 'harvest';
+    else if (o && o[0] === OBJ.BUSH) kind = 'pick';
+    else if (o && o[0] !== OBJ.TREE) kind = 'hit';
+    if (!kind) continue;
+    /* things stand up from their tile, so aim a little above its middle */
+    var d = Math.hypot(wx - (x + 0.5) * TS, wy - ((y + 0.5) * TS - 6));
+    if (d < bd) { bd = d; best = { kind: kind, tx: x, ty: y }; }
+  }
+  return best;
+}
 function tapAt(wx, wy) {
   var tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), k, id;
   if (!inMap(tx, ty)) return;
@@ -265,6 +282,7 @@ function tapAt(wx, wy) {
   if (G.tool === 'hoe' && canTill(i)) { queue.push({ kind: 'till', tx: tx, ty: ty }); return; }
   if (G.tool === 'seed' && farmable[i] && !G.decor[i] && (!pl || !pl.c)) { queue.push({ kind: 'plant', tx: tx, ty: ty, seed: G.sel }); return; }
   if (G.tool === 'water' && pl && !pl.w) { queue.push({ kind: 'water', tx: tx, ty: ty }); return; }
+  if (!(pl && pl.c)) { var nh = nearHit(wx, wy); if (nh) { queue.push(nh); return; } }
   if (pl && pl.c && !pl.r) {
     var c = CROPS[pl.c];
     toast(c.n + ': ' + pl.a + '/' + c.days + ' days. ' + (pl.w ? 'Watered.' : 'Needs water.') + ' Soil ' + G.tox[i] + '% toxic.');

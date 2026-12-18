@@ -24,6 +24,7 @@ python3 tests/app.py     # installable app: manifest, icons, service worker, off
 python3 tests/zones.py   # places, rooms, neighbor travel, events, save and v1 migration
 python3 tests/cloud.py   # account save against a mock of window.claude
 python3 tests/place.py   # placing decorations
+python3 tests/touch.py   # taps land under the finger, near misses still count
 python3 tests/balance.py # 50-day farming bot
 python3 tests/healed.py  # screenshots of the healed valley and weather
 ```
@@ -56,6 +57,7 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.
 - Phone first: check at 390x844, keep touch targets large, never hide anything tappable under the HUD.
+- Screen to world goes through `toWorld` in `09_render`, which measures the canvas as shown. Don't size or map from `window.innerHeight`: an installed iPhone app can report it short, which stretches the picture away from the taps.
 - No emoji in the UI and no `alert()`. Wrap `localStorage` in try/catch.
 - Dialogue uses contractions and sounds like people talking.
 - Sound uses real instrument samples and recorded foley only. No oscillator beeps or synth music.

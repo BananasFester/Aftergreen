@@ -42,6 +42,7 @@ python3 tests/deep.py        # neighbors, courting, meals, ruins, building, save
 python3 tests/audio.py       # music and sound effects
 python3 tests/app.py         # install as an app: manifest, icons, offline play
 python3 tests/zones.py       # every place and room, neighbors moving between them, events, old saves
+python3 tests/touch.py       # taps land under the finger, even when the phone misreports the screen
 ```
 
 The other scripts in `tests/` cover account saving, placing decorations, farming pace and screenshots. Screenshots land in `tests/shots/`.
