@@ -2,7 +2,10 @@
 var RECIPES = [
   { id: 'roast', cost: { potato: 1 } },
   { id: 'grilled', cost: { fish: 1 } },
-  { id: 'stew', cost: { bean: 2, potato: 1 } }
+  { id: 'stew', cost: { bean: 2, potato: 1 } },
+  { id: 'panfish', cost: { perch: 1 } },
+  { id: 'smoked', cost: { eel: 1 } },
+  { id: 'chowder', cost: { catfish: 1, potato: 1 } }
 ];
 
 function addPts(id, pts) {
@@ -202,7 +205,7 @@ function projectBlocked(p) {
   if (p.who && !G.npc[p.who].here) return 'Someone who knows how has not arrived yet.';
   return '';
 }
-var PLURALS = { part: 'machine parts', bloom: 'scrubflower heads', potato: 'potatoes', berries: 'bramble berries', fish: 'creek trout', grilled: 'grilled trout' };
+var PLURALS = { part: 'machine parts', bloom: 'scrubflower heads', potato: 'potatoes', berries: 'bramble berries', fish: 'creek trout', grilled: 'grilled trout', minnow: 'silver minnows', perch: 'ring perch', catfish: 'mud catfish', eel: 'creek eels' };
 function amount(k, n) {
   var name = n > 1 && PLURALS[k] ? PLURALS[k] : ITEMS[k].quest ? ITEMS[k].n : ITEMS[k].n.toLowerCase();
   return n + ' ' + name;

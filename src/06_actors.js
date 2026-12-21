@@ -4,7 +4,7 @@ var queue = [];
 var floats = [], parts = [], shakes = {};
 var npcRun = {};
 var dogRun = { moving: false, dist: 0, idle: 0, dir: 2 };
-var ACT_TIME = { till: 0.26, plant: 0.22, water: 0.22, harvest: 0.22, hit: 0.32, use: 0.02, talk: 0.02, pet: 0.02, pick: 0.3, fish: 1.6, visit: 0.02 };
+var ACT_TIME = { till: 0.26, plant: 0.22, water: 0.22, harvest: 0.22, hit: 0.32, use: 0.02, talk: 0.02, pet: 0.02, pick: 0.3, fish: 0.02, visit: 0.02 };
 
 function playerTile() { return [Math.floor(G.px / TS), Math.floor((G.py - 4) / TS)]; }
 function actorTile(a) { return [Math.floor(a.x / TS), Math.floor((a.y - 4) / TS)]; }
@@ -129,7 +129,7 @@ function finishTask(t) {
     if (b[1] && spend(1)) { b[1] = 0; sfx('harvest'); puff(wx, wy - 10, '#a2486a', 8); loot([['berries', 2 + (Math.random() < 0.4 ? 1 : 0)]], wx, wy); stat('foraged'); }
     else if (!b[1]) toast('Picked clean. It fruits again in a day or two.');
   } else if (t.kind === 'fish') {
-    fishCatch(t.s);
+    startFishing(t.s);
   } else if (t.kind === 'visit') {
     talkVisitor(t.v);
   }
@@ -270,7 +270,7 @@ function tapAt(wx, wy) {
   for (k = 0; k < vis.length; k++) if (Math.abs(wx - vis[k].x) < 17 && wy > vis[k].y - 40 && wy < vis[k].y + 8) { queue.push({ kind: 'visit', v: vis[k] }); return; }
   if (G.dog && Math.abs(wx - G.dog.x) < 17 && wy > G.dog.y - 24 && wy < G.dog.y + 6) { queue.push({ kind: 'pet' }); return; }
   var s = structHit(wx, wy);
-  if (s) { queue.push({ kind: s.id === 'dock' || s.id === 'rock' ? 'fish' : 'use', s: s }); return; }
+  if (s) { queue.push({ kind: fishSpotAt(s) ? 'fish' : 'use', s: s }); return; }
   var i = idx(tx, ty), pl = G.plots[i];
   if (exitAt[i]) { queue.push({ kind: 'walk', tx: tx, ty: ty }); return; }
   if (pl && pl.r) { queue.push({ kind: 'harvest', tx: tx, ty: ty }); return; }

@@ -6,135 +6,135 @@
 var TALK_MORE = {
   juniper: {
     open: {
-      miss: ["[think]There you are.| I was about to file a missing person report.| With who, I don't know."],
-      hurt: ["[surprised]Hold still.|| [sad]You went into the ruins again, didn't you.", "That's a lot of bruise for one person.| Clinic. [think]That's not a request."],
-      tired: ["You're running on fumes.| Eat something.| [think]That's the whole prescription."],
-      late: ["It's late.| [sad]I've seen what no sleep does to people. Go home."],
-      morning: ["Morning.| [happy]You look almost rested. Almost."]
+      miss: ["[think]There you are. I was about to file a missing person report,| though I honestly don't know who I'd file it with."],
+      hurt: ["[surprised]Whoa, hold still a second.|| [sad]You went back into the ruins again, didn't you?", "That's a lot of bruise for one person. Come by the clinic before you do anything else, [think]and I'm saying that as your doctor."],
+      tired: ["You're running on fumes, I can see it from here. Eat something real and sit down for a bit. [think]That's the whole prescription."],
+      late: ["It's getting late, you know. [sad]I've seen what going without sleep does to people, so humor me and go home."],
+      morning: ["Morning! [happy]You look almost rested today. I said almost, so don't push it."]
     },
     deep: [
-      { h: 1, s: [S("Can I tell you a doctor secret?", "think"), S("Half of medicine is sitting with someone.|| The other half is also sitting.| [happy]With a needle."),
-        C([{ t: "Then sit with me.", pts: 20, then: [S("[happy]Prescription accepted.")] },
-          { t: "What's the needle for?", pts: 10, then: [S("Knowing when to stop talking.| Like now.| [happy]See?")] }])] },
-      { h: 3, s: [S("I had a sister. Wren.", "think"), S("She'd have hated it here.| [happy]For about a week.| Then she'd have run the place."),
-        C([{ t: "What happened to her?", pts: 15, then: [S("Flu. The second winter.|| [sad]I had nothing to give her but company."), S("So I gave her all of it.", "sad")] },
-          { t: "She sounds like you.", pts: 25, flag: ["wren", "like"], then: [S("[blush]...|Nobody's said that in a long time.| Thank you.")] }])] },
-      { h: 5, s: [S("Some nights I still pack my bag.| In case I have to run.", "sad"), S("Last night I unpacked it.|| [happy]All of it."),
-        C([{ t: "Leave it unpacked.", pts: 25, then: [S("Doctor's orders?| [happy]Fine. Yours.")] },
-          { t: "What changed?", pts: 20, then: [S("[blush]You know what changed.| Don't make me say it twice.")] }])] }
+      { h: 1, s: [S("Can I tell you a secret about being a doctor?", "think"), S("Half of it is just sitting with someone while they're scared. The other half is also sitting, [happy]but with a needle."),
+        C([{ t: "Then sit with me a while.", pts: 20, then: [S("[happy]Prescription accepted. Scoot over.")] },
+          { t: "What's the needle for?", pts: 10, then: [S("Mostly it's for knowing when to stop talking.| [happy]Like right now, see?")] }])] },
+      { h: 3, s: [S("I had a little sister named Wren. Did I ever tell you that?", "think"), S("She'd have hated it here for about a week.| [happy]Then she'd have been running the place."),
+        C([{ t: "What happened to her?", pts: 15, then: [S("She caught the flu the second winter, when we had nothing left.|| [sad]All I could give her was company."), S("So I gave her all of it.", "sad")] },
+          { t: "She sounds like you.", pts: 25, flag: ["wren", "like"], then: [S("[blush]Oh.| Nobody's said that to me in a long time. Thank you.")] }])] },
+      { h: 5, s: [S("Some nights I still pack my bag before bed, just in case I have to run.", "sad"), S("Last night I unpacked it.|| [happy]All of it, right down to the bottom."),
+        C([{ t: "Leave it unpacked.", pts: 25, then: [S("Is that doctor's orders? [happy]Fine. I'll take yours, for once.")] },
+          { t: "What changed?", pts: 20, then: [S("[blush]You know exactly what changed. Don't make me say it out loud.")] }])] }
     ],
-    fine: ["Holding. Like a good stitch.", "Tired. [happy]The useful kind.", "Better since you asked.| [happy]Don't let it go to your head."],
-    recall: [[["ledger", "living"], "The second page is getting crowded.| [happy]Good problem."], [["j_hope", "together"], "\"Help make it true.\"| [think]I think about that more than I let on."], [["wren", "like"], "[happy]Wren would've bossed you around. Fondly."]]
+    fine: ["I'm holding together, like a good stitch.", "Tired, but [happy]the useful kind of tired, for once.", "Better, now that you've asked. [happy]Don't let it go to your head."],
+    recall: [[["ledger", "living"], "The second page of my ledger is getting crowded. [happy]That's a good problem to have."], [["j_hope", "together"], "You asked me to help make it true, back when I first got here. [think]I think about that more than I let on."], [["wren", "like"], "[happy]Wren would've bossed you around, you know. Fondly, but constantly."]]
   },
   cal: {
     open: {
-      miss: ["Thought you'd sprung a leak somewhere.| [happy]Good. You didn't."],
-      hurt: ["[surprised]You're dented.| Go see Juniper. I'll wait."],
-      tired: ["Your duty cycle's off.| Sleep.| [think]That means sleep."],
-      late: ["Even the pump rests at night.| [think]Well. It doesn't. You should."],
-      morning: ["Morning. Pressure's good.| [happy]Yours?"]
+      miss: ["I was starting to think you'd sprung a leak somewhere. [happy]Glad you didn't."],
+      hurt: ["[surprised]You're all dented up. Go let Juniper look at you first. I'll still be here."],
+      tired: ["You're running way past your duty cycle. Get some sleep tonight. [think]Actual sleep, not lying there thinking."],
+      late: ["Even the pump gets to rest at night.| [think]Well, it doesn't. But you should."],
+      morning: ["Morning. Pressure's good today. [happy]How's yours?"]
     },
     deep: [
-      { h: 1, s: [S("My dad fixed radios. I fix water."), S("Mateo fixed nothing.| [happy]He just talked to everybody."),
-        C([{ t: "Sounds like a good mix.", pts: 15, then: [S("[happy]It was. Loud house.")] },
-          { t: "Which one are you more like?", pts: 20, then: [S("Dad, on paper.|| [sad]Mateo, when I'm tired.| I talk to the pump.")] }])] },
-      { h: 3, s: [S("I took the last truck out of the city.", "sad"), S("Mateo said he'd catch the next one.|| There wasn't a next one."),
-        C([{ t: "You couldn't have known.", pts: 20, then: [S("I know.| [sad]Knowing doesn't help as much as people think.")] },
-          { t: "That's why you listen every night.", pts: 25, flag: ["mateo_why", 1], then: [S("...|Yeah.| [blush]You're good at this. It's annoying.")] }])] },
-      { h: 5, s: [S("Fixed the tower's ground line today. Nobody asked.| [happy]It bugged me."), S("Whoever's listening out there hears us clearer now.", "think"),
-        C([{ t: "Good. Let them hear us.", pts: 25, then: [S("[happy]Yeah.| Let them hear there's water here.")] },
-          { t: "You did it for him.", pts: 20, then: [S("[sad]...|Maybe a little.| Mostly for the signal. [happy]Mostly.")] }])] }
+      { h: 1, s: [S("My dad fixed radios, and I fix water."), S("My brother Mateo never fixed a thing in his life. [happy]He just talked to everybody he met."),
+        C([{ t: "Sounds like a good mix.", pts: 15, then: [S("[happy]It was. Made for a loud house.")] },
+          { t: "Which one are you more like?", pts: 20, then: [S("Dad, on paper.| [sad]Mateo, when I'm tired. I catch myself talking to the pump.")] }])] },
+      { h: 3, s: [S("I got out of the city on the last truck.", "sad"), S("Mateo said he'd catch the next one.|| There wasn't a next one."),
+        C([{ t: "You couldn't have known.", pts: 20, then: [S("I know that.| [sad]Knowing it just doesn't help as much as people think it should.")] },
+          { t: "That's why you listen every night.", pts: 25, flag: ["mateo_why", 1], then: [S("Yeah, it is.| [blush]You're good at this, you know. It's a little annoying.")] }])] },
+      { h: 5, s: [S("I fixed the ground line on the radio tower today. Nobody asked me to. [happy]It was just bugging me."), S("Whoever's listening out there will hear us a lot clearer now.", "think"),
+        C([{ t: "Good. Let them hear us.", pts: 25, then: [S("[happy]Yeah. Let them hear there's clean water here.")] },
+          { t: "You did it for him.", pts: 20, then: [S("[sad]Maybe a little.| Mostly it was for the signal. [happy]Mostly.")] }])] }
     ],
-    fine: ["Functional.", "Better than the pump.| [happy]Don't tell the pump.", "Quiet in my head today.| [think]I'm suspicious of it."],
-    recall: [[["mateo", "together"], "Your crate's still by the tower.| [happy]Nobody else sits on it."], [["c_first", "help"], "You said \"help me fix it.\" Most people say \"fix it.\"| [think]Big difference."], [["mateo_why", 1], "Ninety-one point six. Static.| [happy]Still listening."]]
+    fine: ["Everything's running. I'm counting myself in that.", "Better than the pump today. [happy]Don't tell the pump I said so.", "It's quiet in my head today, [think]and I don't fully trust it."],
+    recall: [[["mateo", "together"], "Your crate's still sitting by the tower. [happy]Nobody else sits on it, just so you know."], [["c_first", "help"], "When we met, you said \"help me fix it.\" Most people just say \"fix it.\" [think]That's a big difference."], [["mateo_why", 1], "Still nothing but static on ninety-one point six. [happy]I'm still listening, though."]]
   },
   nettie: {
     open: {
-      miss: ["Thought the dust took you.| [happy]Come here, let me look at you."],
-      hurt: ["[sad]Oh, kiddo. Look at you.| Sit. I'll find a rag."],
-      tired: ["You're drooping like June lettuce.| Go lie down."],
-      late: ["Bed.| [think]I'm not asking."],
-      morning: ["Early bird.| [happy]Walt was one. Insufferable."]
+      miss: ["I thought the dust had carried you off. [happy]Come here and let me get a look at you."],
+      hurt: ["[sad]Oh, kiddo, look at the state of you. Sit down and I'll go find a clean rag."],
+      tired: ["You're drooping like lettuce in June. Go lie down before you fall down."],
+      late: ["It's past your bedtime and mine.| [think]That wasn't a suggestion, by the way."],
+      morning: ["Well, aren't you the early bird. [happy]Walt was one too, and he was insufferable about it."]
     },
     deep: [
-      { h: 1, s: [S("My hands shake in the mornings now.", "think"), S("Seeds don't mind.| [happy]They've been shaken worse."),
-        C([{ t: "I can do the fiddly ones.", pts: 20, then: [S("[happy]Good. Young hands. Perfect for it.")] },
-          { t: "Does it scare you?", pts: 20, then: [S("Kiddo, at my age everything's a little scary.|| [happy]You plant anyway.")] }])] },
-      { h: 3, s: [S("Walt and I had a boy.|| He'd be about your age.", "sad"), S("Don't look like that. It was a long time ago.| [happy]I'm allowed to adopt a little."),
-        C([{ t: "I'd like that.", pts: 30, flag: ["net_kid", 1], then: [S("[blush]Well.| Don't expect a birthday cake.| [happy]Expect two.")] },
-          { t: "What was his name?", pts: 20, then: [S("Samuel.|| [happy]He hated it. Went by Sully.")] }])] },
-      { h: 5, s: [S("When I go, the jars go to you.", "think"), S("No, hush. Somebody has to know which beans are which."),
-        C([{ t: "You're not going anywhere.", pts: 25, then: [S("[happy]Not today. My knees won't allow it.")] },
-          { t: "I'll keep every label.", pts: 25, then: [S("[sad]...|I know you will.|| That's why it's you.")] }])] }
+      { h: 1, s: [S("My hands have started shaking in the mornings.", "think"), S("The seeds don't seem to mind. [happy]They've been through worse than a little shaking."),
+        C([{ t: "I can do the fiddly ones.", pts: 20, then: [S("[happy]Good. Young hands are perfect for it, and I'll supervise.")] },
+          { t: "Does it scare you?", pts: 20, then: [S("Kiddo, at my age everything's a little scary.| [happy]You plant anyway. That's the trick.")] }])] },
+      { h: 3, s: [S("Walt and I had a boy.| He'd be about your age now.", "sad"), S("Oh, don't look at me like that, it was a long time ago. [happy]And I'm allowed to adopt a little, aren't I?"),
+        C([{ t: "I'd like that.", pts: 30, flag: ["net_kid", 1], then: [S("[blush]Well, then.| Don't go expecting a birthday cake.| [happy]Expect two.")] },
+          { t: "What was his name?", pts: 20, then: [S("Samuel.| [happy]He hated it, so everybody called him Sully.")] }])] },
+      { h: 5, s: [S("When I go, the seed jars go to you.", "think"), S("No, hush now. Somebody has to know which beans are which."),
+        C([{ t: "You're not going anywhere.", pts: 25, then: [S("[happy]Not today, anyway. My knees won't allow it.")] },
+          { t: "I'll keep every label.", pts: 25, then: [S("[sad]I know you will.| That's exactly why it's you.")] }])] }
     ],
-    fine: ["Creaky. Same as yesterday.| [happy]Same as tomorrow.", "Better than the weeds.", "I'm old, kiddo.| [happy]Not done."],
-    recall: [[["net_kid", 1], "[happy]Two cakes. I haven't forgotten."], [["waltNet", 1], "Walt's map still in your pocket?| [happy]Good. Don't fold it wrong. He'd know."]]
+    fine: ["Creaky, same as yesterday, [happy]and the same as tomorrow, I expect.", "Better than the weeds are doing, I'll tell you that much.", "I'm old, kiddo. [happy]I'm not done yet, though."],
+    recall: [[["net_kid", 1], "[happy]Two birthday cakes. Don't think I've forgotten."], [["waltNet", 1], "You still carry Walt's map around? [happy]Good. Just don't fold it wrong. He'd know."]]
   },
   theo: {
     open: {
-      miss: ["Wondered where you'd got to.| [happy]The creek missed you.| So did I."],
-      hurt: ["[sad]You're limping.| Sit on the dock a while. Water helps."],
-      tired: ["You walk loud. Today you walk heavy.| Rest."],
-      late: ["Owls are out.| [think]That means you should be in."],
-      morning: ["Morning.| [happy]Heron came through."]
+      miss: ["I was wondering where you'd got to. [happy]The creek missed you, and so did I."],
+      hurt: ["[sad]You're limping a bit. Come sit on the dock for a while. The water helps."],
+      tired: ["You usually walk loud, but today you're walking heavy. You ought to rest."],
+      late: ["The owls are out already. [think]That usually means people should be in."],
+      morning: ["Morning. [happy]The heron came through again at first light."]
     },
     deep: [
-      { h: 1, s: [S("I talk to the birds I carve.| Is that strange?", "think"),
-        C([{ t: "Not at all.", pts: 20, then: [S("[happy]Good. They don't talk back. Very restful.")] },
-          { t: "What do you tell them?", pts: 20, then: [S("Where I've seen their kind lately.|| [sad]Mostly, I haven't.")] }])] },
-      { h: 3, s: [S("My name's on a list up at the station.| Missing.", "sad"), S("I never crossed it out.| Didn't seem fair. I was the one who stayed."),
-        C([{ t: "Cross it out. You're found.", pts: 30, flag: ["theo_found", 1], then: [S("[surprised]...|Found.|| [happy]Alright. Tomorrow I'll walk up there.")] },
-          { t: "Maybe they're still looking.", pts: 15, then: [S("Maybe.| [think]Maybe I'm the one who stopped.")] }])] },
-      { h: 5, s: [S("I saw a deer today.| First in four years.", "happy"), S("It looked at me like *I* was the strange one."),
-        C([{ t: "You kind of are.", pts: 20, then: [S("[happy]Fair.| I'll take strange and here.")] },
-          { t: "The valley's coming back.", pts: 25, then: [S("It is.|| [blush]You're bringing it back. Let me say that.")] }])] }
+      { h: 1, s: [S("I talk to the birds I carve. Is that strange?", "think"),
+        C([{ t: "Not at all.", pts: 20, then: [S("[happy]Good. They never talk back, which is very restful.")] },
+          { t: "What do you tell them?", pts: 20, then: [S("Mostly where I've seen their kind lately.| [sad]Which, for a long time, was nowhere.")] }])] },
+      { h: 3, s: [S("My name's still on a list up at the ranger station, under missing.", "sad"), S("I never crossed it out. It didn't seem fair, since I was the one who stayed."),
+        C([{ t: "Cross it out. You're found.", pts: 30, flag: ["theo_found", 1], then: [S("[surprised]Found.|| [happy]Alright. Tomorrow I'll walk up there and do it.")] },
+          { t: "Maybe they're still looking.", pts: 15, then: [S("Maybe so.| [think]Or maybe I'm the one who stopped looking.")] }])] },
+      { h: 5, s: [S("I saw a deer this morning, the first one in four years.", "happy"), S("It looked at me like *I* was the strange one."),
+        C([{ t: "You kind of are.", pts: 20, then: [S("[happy]That's fair. I'll take strange, as long as I'm here.")] },
+          { t: "The valley's coming back.", pts: 25, then: [S("It is.| [blush]And you're the one bringing it back. Let me say that.")] }])] }
     ],
-    fine: ["Quiet. The good kind.", "The creek's high.| [happy]So are my spirits.", "Better with company."],
-    recall: [[["dove", "landing"], "[happy]The dove's still landing. Every morning."], [["theo_found", 1], "I crossed my name off the list.| [happy]Walked home the long way."], [["t_first", "staying"], "\"I'm staying,\" you said.| [think]You meant it."]]
+    fine: ["Quiet, but the good kind of quiet.", "The creek's running high, [happy]and so am I, I suppose.", "Better, now that there's company."],
+    recall: [[["dove", "landing"], "[happy]The dove's still landing on my windowsill, every single morning."], [["theo_found", 1], "I crossed my name off that list, like you said. [happy]Then I walked home the long way."], [["t_first", "staying"], "The day we met, you told me you were staying. [think]You really meant it."]]
   },
   odette: {
     open: {
-      miss: ["There you are.| [happy]I was about to send out a search rig."],
-      hurt: ["[surprised]Who did that to you?| [sad]Sit. I've got a cold can somewhere."],
-      tired: ["Pull over.| [think]That's trucker for go to bed."],
-      late: ["Running nights is how drivers end up in ditches.| Go home."],
-      morning: ["Morning.| [happy]Coffee's pretend, but it's hot."]
+      miss: ["Well, there you are. [happy]I was about to send out a search rig."],
+      hurt: ["[surprised]Who did that to you?| [sad]Sit down. I've got a cold can around here somewhere."],
+      tired: ["You need to pull over. [think]That's trucker for go to bed."],
+      late: ["Running through the night is how drivers end up in a ditch. Go on home."],
+      morning: ["Morning! [happy]The coffee's pretend, but at least it's hot."]
     },
     deep: [
-      { h: 1, s: [S("I talk to Delphine when it's quiet.", "think"), S("Good listener.| [happy]Terrible conversationalist."),
-        C([{ t: "What do you talk about?", pts: 20, then: [S("Routes we never took.|| [happy]She always wanted the coast.")] },
-          { t: "I'm a decent conversationalist.", pts: 20, then: [S("[happy]Decent. I'll write that down.| *Decent.*")] }])] },
-      { h: 3, s: [S("My dad sent me a postcard from every state he drove.", "think"), S("The last one never came.|| [sad]I still check the post box. Every morning."),
-        C([{ t: "Want company when you check?", pts: 30, flag: ["post_box", 1], then: [S("[blush]...|Yeah.| Seven sharp. Don't be late.")] },
-          { t: "Maybe it's still on its way.", pts: 15, then: [S("[think]That's a nice thing to think.|| I'll think it.")] }])] },
-      { h: 5, s: [S("I priced out Delphine today. Scrap value."), S("Then I tore the page out.|| [happy]Some things don't go in the ledger."),
-        C([{ t: "Like what?", pts: 20, then: [S("[blush]Like this.| Like you lot.")] },
-          { t: "Delphine stays.", pts: 25, then: [S("[happy]Delphine stays.| Partners don't get scrapped.")] }])] }
+      { h: 1, s: [S("I talk to Delphine when it gets quiet out here.", "think"), S("She's a good listener. [happy]Terrible at conversation, though."),
+        C([{ t: "What do you talk about?", pts: 20, then: [S("Routes we never got around to taking.| [happy]She always wanted to see the coast.")] },
+          { t: "I'm a decent conversationalist.", pts: 20, then: [S("[happy]Decent, huh? I'll write that down. *Decent.*")] }])] },
+      { h: 3, s: [S("My dad sent me a postcard from every state he drove through.", "think"), S("The last one never came.|| [sad]I still check the post box every morning."),
+        C([{ t: "Want company when you check?", pts: 30, flag: ["post_box", 1], then: [S("[blush]Yeah.| I'd like that. Seven sharp, and don't be late.")] },
+          { t: "Maybe it's still on its way.", pts: 15, then: [S("[think]That's a nice thing to think.| I'll go ahead and think it.")] }])] },
+      { h: 5, s: [S("I priced out Delphine today, for scrap."), S("Then I tore the page right out of the ledger.| [happy]Some things don't belong in there."),
+        C([{ t: "Like what?", pts: 20, then: [S("[blush]Like this.| Like all of you.")] },
+          { t: "Delphine stays.", pts: 25, then: [S("[happy]Delphine stays. Partners don't get scrapped.")] }])] }
     ],
-    fine: ["In the black, for once.", "Wheels down, engine warm.| [happy]Fine.", "Better than the highway.| [think]Don't tell it I said so."],
-    recall: [[["post_box", 1], "Seven sharp tomorrow?| [happy]The post box won't check itself."], [["o_first", "road"], "You asked if I miss the road.| [think]Less, lately."]]
+    fine: ["I'm in the black, for once.", "Wheels down and engine warm. [happy]I'd call that fine.", "Better than the highway ever made me feel. [think]Don't tell it I said so."],
+    recall: [[["post_box", 1], "Seven sharp tomorrow, right? [happy]That post box won't check itself."], [["o_first", "road"], "You asked me once if I miss the road. [think]Less and less, lately."]]
   },
   ines: {
     open: {
-      miss: ["Where've you been?| [happy]The square's been off-key without you."],
-      hurt: ["[sad]Oh no. Here, sit.| I'll play something quiet."],
-      tired: ["You sound like a cello with a loose string.| Go to bed."],
-      late: ["Even the crickets are wrapping up.| [happy]Goodnight, I mean."],
-      morning: ["Morning!| [happy]The light's doing the thing again."]
+      miss: ["Where have you been? [happy]The whole square's been off-key without you."],
+      hurt: ["[sad]Oh no, look at you. Here, sit down and I'll play something quiet."],
+      tired: ["You sound like a cello with a loose string. Go home and get some sleep."],
+      late: ["Even the crickets are wrapping up for the night. [happy]That's my way of saying goodnight."],
+      morning: ["Morning! [happy]The light's doing that lovely thing again."]
     },
     deep: [
-      { h: 1, s: [S("Do you have a favorite song?", "think"), S("Don't say it.| Just hum the first note."),
-        C([{ t: "Hum a note.", pts: 20, then: [S("[happy]Oh, I know that one.| [think]Minor key. Interesting.")] },
-          { t: "I don't really sing.", pts: 15, then: [S("Everyone sings.| [happy]Some people just haven't caught themselves yet.")] }])] },
+      { h: 1, s: [S("Do you have a favorite song?", "think"), S("Don't tell me what it is. Just hum the first note."),
+        C([{ t: "Hum a note.", pts: 20, then: [S("[happy]Oh, I know that one.| [think]A minor key. Interesting choice.")] },
+          { t: "I don't really sing.", pts: 15, then: [S("Everybody sings. [happy]Some people just haven't caught themselves doing it yet.")] }])] },
       { h: 3, s: [S("The day the school closed, the kids sang to me.", "sad"), S("They thought I needed cheering up.|| They were right."),
-        C([{ t: "Where are they now?", pts: 20, then: [S("Scattered.|| [sad]I like to think they're singing somewhere.")] },
-          { t: "Teach us what they sang.", pts: 30, flag: ["ines_round", 1], then: [S("[happy]A round. Everyone starts at a different time.|| [think]Like this valley, really.")] }])] },
-      { h: 5, s: [S("My voice cracked on the high note last night.", "think"), S("Nobody noticed.|| [happy]Or everybody did and loved me anyway."),
-        C([{ t: "Everybody loved you anyway.", pts: 25, then: [S("[blush]...|That's the right answer.")] },
-          { t: "I noticed.", pts: 20, then: [S("[happy]Of course you did.| You always notice.")] }])] }
+        C([{ t: "Where are they now?", pts: 20, then: [S("Scattered all over.| [sad]I like to think they're singing somewhere.")] },
+          { t: "Teach us what they sang.", pts: 30, flag: ["ines_round", 1], then: [S("[happy]It's a round, where everyone starts at a different time.| [think]A bit like this valley, really.")] }])] },
+      { h: 5, s: [S("My voice cracked on the high note last night.", "think"), S("Nobody seemed to notice.| [happy]Or everyone did, and they loved me anyway."),
+        C([{ t: "Everybody loved you anyway.", pts: 25, then: [S("[blush]That's the right answer.")] },
+          { t: "I noticed.", pts: 20, then: [S("[happy]Of course you did. You always notice.")] }])] }
     ],
-    fine: ["In tune, today.", "A little flat.| [happy]Ask me after supper.", "Humming.| That's how I know I'm fine."],
-    recall: [[["ines_round", 1], "Practice the round with me later?| [happy]You come in second."], [["song", "valley"], "Your line's in the valley song.| [happy]I won't say which one."]]
+    fine: ["I'm in tune today, thanks for asking.", "A little flat this morning. [happy]Ask me again after supper.", "I've been humming all day, and that's how I know I'm fine."],
+    recall: [[["ines_round", 1], "Will you practice the round with me later? [happy]You come in second."], [["song", "valley"], "Your line made it into the valley song. [happy]I'm not telling you which one."]]
   }
 };
 
@@ -162,7 +162,7 @@ function recallLine(id) {
 }
 function dailyLine(id) {
   var n = G.npc[id], mood = n.partner || n.court ? 'happy' : 'neutral';
-  var line = opener(id) || recallLine(id) || chatter(id);
+  var line = (id === 'theo' && theoFishLine()) || opener(id) || recallLine(id) || chatter(id);
   return [S(line, mood)];
 }
 /* the next heart-to-heart they're ready for */

@@ -89,6 +89,7 @@ var COACH = {
   roads: 'Walk to the edge of the map where a yellow sign points, and you travel there: the lane east goes to Harlow Street. The Map button on the right shows every road.',
   people: 'Tap a neighbor to talk. You can give one gift a day. A ! means they have something for you.',
   ruin: 'Tap a creature to fight it, or a crate to search it. The ladder you came down takes you back outside.',
+  fish: 'Tap to cast. Wait until the bobber goes all the way under, then tap fast. Hold to reel, and let go whenever the fish runs.',
   ripe: 'Something is ripe. Tap it to harvest.'
 };
 var coachQueue = [], coachTimer = 0;
@@ -427,7 +428,8 @@ var journalTab = 0;
 function openJournal(tab) {
   journalTab = tab || 0;
   openSheet('Journal', function (b) {
-    tabs(b, ['Goals', 'Neighbors', 'Valley'], journalTab, function (i) { journalTab = i; });
+    tabs(b, ['Goals', 'Neighbors', 'Valley', 'Fish'], journalTab, function (i) { journalTab = i; });
+    if (journalTab === 3) { fishLogInto(b); return; }
     if (journalTab === 0) {
       var cur = GOALS[G.goal];
       b.appendChild(row(null, cur.t + (cur.p ? ' (' + cur.p() + ')' : ''), 'Now'));
@@ -494,7 +496,8 @@ function openMenu() {
       'The map was left by someone called W. His notes point to things hidden around the valley.',
       'Search the ruins in the Old District for parts and lost things.',
       'Befriend or court your neighbors. Their houses are on Harlow Street. Check the notice board for requests.',
-      'Fish from the creek dock. Hollis trades at the post every fourth morning.',
+      'Tap the creek dock to fish: tap to cast, wait for the bobber to go all the way under, tap, then hold to reel and let go when the fish runs. Different fish bite in different water, weather and hours.',
+      'Hollis trades at the post every fourth morning.',
       'Pinch to zoom. Press and hold anything to learn what it is.'].forEach(function (t) { b.appendChild(el('p', 'muted', t)); });
     b.appendChild(el('h3', 'sec', 'Your valley'));
     b.appendChild(row(null, 'Save', saveNote(), btn('Save now', '', function () { saveGame(true); renderSheet(); })));

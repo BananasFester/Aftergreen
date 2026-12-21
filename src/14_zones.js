@@ -60,7 +60,8 @@ var ZONES = {
       { id: 'radio', x: 20, y: 10, w: 2, h: 2, n: 'Radio tower' },
       { id: 'bench', x: 20, y: 14, w: 2, h: 1, n: 'Workbench' },
       { id: 'barrel', x: 14, y: 15, w: 1, h: 1, n: 'Rain barrel' },
-      { id: 'pump', x: 17, y: 36, w: 1, h: 1, n: 'Water pump' }
+      { id: 'pump', x: 17, y: 36, w: 1, h: 1, n: 'Water pump' },
+      { id: 'pondbank', x: 15, y: 39, w: 1, h: 1, n: 'Fishing spot on the pond', show: function () { return !!(G && G.built && G.built.pump); } }
     ]
   },
 

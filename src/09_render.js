@@ -49,8 +49,17 @@ function clampCam() {
   }
   cam.y = vh >= w[1] ? (w[1] - vh) / 2 : clamp(cam.y, -topPad, w[1] - vh + botPad);
 }
-function focusCam(x, y) { cam.focus = x === null || x === undefined ? null : [x, y]; cam.free = false; }
+/* while a conversation frames the camera, a new focus waits until the talk ends,
+   so a scene that lets go of the camera inside its done() isn't undone by sceneEnd */
+function focusCam(x, y) {
+  var f = x === null || x === undefined ? null : [x, y];
+  if (sceneCam) sceneCam.prev = f; else cam.focus = f;
+  cam.focusAt = Date.now();
+  cam.free = false;
+}
 function updateCam(dt) {
+  /* a focus is for a moment or a conversation: never leave the camera pinned once both are over */
+  if (cam.focus && !sceneCam && !dlg.open && !fishing && Date.now() - (cam.focusAt || 0) > 3000) cam.focus = null;
   if (cam.free) { clampCam(); return; }
   var t = camTarget(), tx = t[0] - cvs.width / cam.k / 2, ty = t[1] - cvs.height / cam.k / 2;
   var a = Math.min(1, dt * 7);
@@ -387,7 +396,7 @@ function drawValley(t) {
     ctx.drawImage(e.cv, Math.round(e.x + e.dx), Math.round(e.dy));
   }
   if (Z === 'street' && G.built.fire) drawFlame(22.5 * TS, 22.55 * TS, t);
-  if (P.act && P.act.kind === 'fish') drawBobber(P.act.s, t);
+  drawFishing(t);
   drawCritters(t, x0, y0, x1, y1);
   PIDS.forEach(function (id) {
     var n = G.npc[id];
@@ -649,13 +658,6 @@ function drawRoomDecor() {
     p.r(X, Y, W, H, '#7a3a34'); p.r(X + 4, Y + 4, W - 8, H - 8, '#a4573e'); p.r(X + 10, Y + 10, W - 20, H - 20, '#c98a52');
     for (var i = X; i < X + W; i += 6) { p.r(i, Y - 3, 2, 3, '#c9b08a'); p.r(i, Y + H, 2, 3, '#c9b08a'); }
   });
-}
-function drawBobber(s, t) {
-  var water = s.id === 'rock' ? [s.x - 1, s.y] : [s.x - 1, s.y];
-  var x = water[0] * TS + 10, y = water[1] * TS + 18 + Math.sin(t * 5) * 1.5;
-  ctx.strokeStyle = 'rgba(230,230,220,.6)'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(G.px + (G.dir === 1 ? -14 : 14), G.py - 30); ctx.lineTo(x, y - 2); ctx.stroke();
-  ctx.fillStyle = '#e8473a'; ctx.fillRect(x - 2, y - 3, 4, 3); ctx.fillStyle = '#f2ece0'; ctx.fillRect(x - 2, y, 4, 2);
 }
 function drawStringLights(t) {
   var ls = STRUCTS.filter(function (s) { return s.id === 'slamp'; });

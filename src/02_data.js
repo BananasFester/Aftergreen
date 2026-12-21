@@ -30,7 +30,15 @@ var ITEMS = {
   songbook: { n: "Ines's songbook", quest: true, d: 'Water-stained. Handwriting in every margin. For Ines.' },
   fish: { n: 'Creek trout', food: 12, d: 'Small and silver. Better cooked.' },
   grilled: { n: 'Grilled trout', food: 34, d: 'Crisp skin, a squeeze of nothing. Still perfect.' },
-  berries: { n: 'Bramble berries', food: 7, d: 'Tart. They stain your fingers purple.' }
+  berries: { n: 'Bramble berries', food: 7, d: 'Tart. They stain your fingers purple.' },
+  minnow: { n: 'Silver minnow', food: 4, d: 'Barely a mouthful. The herons would want it.' },
+  perch: { n: 'Ring perch', food: 12, d: 'Striped and spiny. Out of a pond that used to be black.' },
+  catfish: { n: 'Mud catfish', food: 18, d: 'Whiskered, heavy, and not happy about any of this.' },
+  eel: { n: 'Creek eel', food: 16, d: 'Comes up the creek in the rain. Slippery in every sense.' },
+  mossback: { n: 'Old Mossback', food: 90, d: 'A carp as long as your arm, green down the back. Nobody will believe you.' },
+  panfish: { n: 'Pan-fried perch', food: 34, d: 'Crisp at the edges. Tastes like the pond got better.' },
+  smoked: { n: 'Smoked eel', food: 44, d: 'Rich and dark. Keeps for days.' },
+  chowder: { n: 'Catfish chowder', food: 62, d: 'Thick, hot, and enough for a cold night.' }
 };
 var SEED_ORDER = ['s_mustard', 's_scrub', 's_potato', 's_bean', 's_moon'];
 
@@ -86,25 +94,25 @@ var PEOPLE = {
     n: 'Cal', full: 'Cal Ortiz', role: 'Water mechanic', romance: true,
     bio: 'Kept a whole city drinking. Quiet, exact, and keeps one radio tuned for his brother.',
     look: { skin: '#b9825c', hair: '#2a201c', style: 'curly', coat: '#3f6189', pants: '#33425a', acc: 'goggles', stubble: true },
-    loved: ['gear', 'coffee', 'stew'], liked: ['roast', 'potato', 'part', 'musicbox', 'peaches'], hated: ['greens', 'bloom']
+    loved: ['gear', 'coffee', 'stew'], liked: ['roast', 'potato', 'part', 'musicbox', 'peaches', 'smoked'], hated: ['greens', 'bloom']
   },
   nettie: {
     n: 'Nettie', full: 'Nettie Harlan', role: 'Seed keeper', romance: false,
     bio: 'Kept seeds in pickle jars through fourteen bad years. Misses Walt. Fears nothing.',
     look: { skin: '#d9a07a', hair: '#e6e2da', style: 'braid', coat: '#7a4f86', pants: '#4a3f4a', acc: 'shawl' },
-    loved: ['moonpetal', 'bloom', 'peaches'], liked: ['stew', 'potato', 'fieldbook', 'photo', 'bouquet'], hated: ['part', 'scrap']
+    loved: ['moonpetal', 'bloom', 'peaches'], liked: ['stew', 'potato', 'fieldbook', 'photo', 'bouquet', 'chowder', 'panfish'], hated: ['part', 'scrap']
   },
   theo: {
     n: 'Theo', full: 'Theo Marsh', role: 'Ranger, retired by the end of the world', romance: true,
     bio: 'Kept the trails in these hills for eleven years. Stayed by the creek after the crew left. Carves birds he hasn\'t seen in a while.',
     look: { skin: '#c99a74', hair: '#6a4a2c', style: 'short', coat: '#5a6b3a', pants: '#3f3a30', acc: 'none', beard: true },
-    loved: ['fieldbook', 'photo', 'roast'], liked: ['berries', 'potato', 'stew', 'bloom', 'grilled', 'musicbox'], hated: ['scrap', 'part']
+    loved: ['fieldbook', 'photo', 'roast'], liked: ['berries', 'potato', 'stew', 'bloom', 'grilled', 'musicbox', 'chowder'], hated: ['scrap', 'part']
   },
   odette: {
     n: 'Odette', full: 'Odette Banks', role: 'Keeps the trading post', romance: true,
     bio: 'Drove a long-haul rig for twenty years. Parked it at the post when the fuel ran out and never left. Keeps a ledger of every trade.',
     look: { skin: '#8a5a3c', hair: '#1e1814', style: 'pony', coat: '#a5543c', pants: '#3b4a5a', acc: 'cap' },
-    loved: ['coffee', 'gear', 'grilled'], liked: ['peaches', 'stew', 'roast', 'part', 'fish'], hated: ['greens', 'bloom']
+    loved: ['coffee', 'gear', 'grilled'], liked: ['peaches', 'stew', 'roast', 'part', 'fish', 'panfish', 'smoked'], hated: ['greens', 'bloom']
   },
   ines: {
     n: 'Ines', full: 'Ines Duarte', role: 'Musician', romance: false,

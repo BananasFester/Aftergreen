@@ -1,6 +1,6 @@
-/* events: gatherings in the square, the notice board, visitors at the post, Odette's counter, fishing and storm nights */
+/* events: gatherings in the square, the notice board, visitors at the post, Odette's counter and storm nights */
 function newEvents() {
-  return { done: {}, due: '', dueDay: 0, req: [], reqDone: 0, drift: {}, drifter: '', driftDay: 0, storm: 0, stormSeen: 0, storms: 0, trade: {}, fishDay: 0, fishN: 0, rigDay: 0 };
+  return { done: {}, due: '', dueDay: 0, req: [], reqDone: 0, drift: {}, drifter: '', driftDay: 0, storm: 0, stormSeen: 0, storms: 0, trade: {}, fishDay: 0, fishN: 0, fishLog: {}, rigDay: 0 };
 }
 function neighborsHere() { return PIDS.filter(function (id) { return G.npc[id].here; }); }
 
@@ -104,7 +104,7 @@ var REQUESTS = [
   { who: 'nettie', t: 'Potatoes for the cellar. The good ones, not the ugly ones. Fine, the ugly ones too.', need: { potato: 4 }, give: [['s_bean', 3]] },
   { who: 'nettie', t: 'Scrubflower heads, to dry for winter tea.', need: { bloom: 2 }, give: [['peaches', 1]] },
   { who: 'theo', t: 'Deadwood for bird boxes. Eight birds are looking for a place to live. Probably.', need: { wood: 8 }, give: [['fieldbook', 1]] },
-  { who: 'theo', t: "Two creek trout. They're for the heron. Don't ask.", need: { fish: 2 }, give: [['s_potato', 4]] },
+  { who: 'theo', t: "Two creek trout, please. They're for the heron, so don't ask.", need: { fish: 2 }, give: [['s_potato', 4]] },
   { who: 'odette', t: 'Scrap for the ledger. Paying in coffee.', need: { scrap: 10 }, give: [['coffee', 2]] },
   { who: 'odette', t: "Beans. Hollis owes me a favor and I'm paying him in beans.", need: { bean: 3 }, give: [['gear', 1]] },
   { who: 'ines', t: 'A scrubflower for the stage. Just one. It needs to look loved.', need: { bloom: 1 }, give: [['s_moon', 2]] },
@@ -157,13 +157,13 @@ var VIS = {
   rosa: { n: 'Rosa', look: { skin: '#a5704c', hair: '#2a1e18', style: 'curly', coat: '#a5543c', pants: '#3a3630', acc: 'backpack' } }
 };
 var DRIFTERS = {
-  mara: [['mara', "Don't mind me. Just resting my feet. I'm walking to the coast. My sister's there. Or she was, last spring."],
+  mara: [['mara', "Don't mind me, I'm just resting my feet. I'm walking to the coast to find my sister. She was there last spring, anyway."],
     ['mara', "That's a lot of green behind you. Is it real, or am I that tired?"]],
   eli: [['eli', "Used to drive a school bus on this highway. I still count the mile markers out of habit.", 'think'],
-    ['eli', "Mile two hundred and six. That's here. Never stopped here before. Should have.", 'happy']],
+    ['eli', "Mile two hundred and six, that's here. I never stopped here before. I should have.", 'happy']],
   bea: [['bea', "I'm making a map of everybody who's still around. Took me two years to fill one page.", 'think'],
     ['bea', "Mind if I put your valley on it? With a little drawing of a sprout. I'm very good at sprouts.", 'happy']],
-  pike: [['pike', "That your dog? Good dog. I had one like that.", 'sad'],
+  pike: [['pike', "Is that your dog? Good dog. I had one just like that.", 'sad'],
     ['pike', "Don't worry about it. It's nice to see one being looked after, is all.", 'happy']],
   rosa: [['rosa', "Your radio carries farther than you'd think. We hear it two valleys over, on a good night.", 'happy'],
     ['rosa', "My whole camp listens. You've got fans out there, {name}. Nobody's going to tell you that, so I am.", 'happy']]
@@ -187,8 +187,8 @@ function talkVisitor(v) {
   if (v.id === 'hollis') {
     var first = !G.ev.trade.met;
     G.ev.trade.met = 1;
-    var lines = first ? [{ who: 'hollis', t: "Well. A new face on my route. Hollis. I trade, I carry, I don't ask where things come from.", e: 'happy' },
-      { who: 'hollis', t: "I come through every fourth morning, gone by noon. Odette can tell you I'm honest. She'll also tell you I'm slow." }]
+    var lines = first ? [{ who: 'hollis', t: "Well, a new face on my route. Name's Hollis. I trade, I carry, and I don't ask where things come from.", e: 'happy' },
+      { who: 'hollis', t: "I come through every fourth morning and I'm gone by noon. Odette can tell you I'm honest. She'll also tell you I'm slow." }]
       : [{ who: 'hollis', t: ['Back again. Let\'s see what you\'ve got.', "Morning. The highway was quiet. That's the best kind.", 'Your valley smells different every time I come through. Better.'][G.day % 3], e: 'happy' }];
     runDialog('hollis', lines, openTrader);
     return;
@@ -246,28 +246,11 @@ function openCounter() {
   openSheet("Odette's counter", function (b) { b.appendChild(el('p', 'muted', "Fair trades, one of each a day. She writes every one down.")); list(b); });
 }
 
-/* ---------- fishing ---------- */
-function fishCatch(s) {
-  if (G.ev.fishDay !== G.day) { G.ev.fishDay = G.day; G.ev.fishN = 0; }
-  if (G.ev.fishN >= 8) { toast("The fish have gone quiet. Try again tomorrow."); return; }
-  if (!spend(3)) return;
-  var odds = (s.id === 'rock' ? 0.6 : 0.42) + Math.min(0.15, G.green / 400);
-  sfx('water');
-  if (Math.random() < odds) {
-    G.ev.fishN++;
-    var n = s.id === 'rock' && Math.random() < 0.25 ? 2 : 1;
-    give('fish', n); stat('fish', n);
-    puff((s.x - 0.5) * TS, s.y * TS + 16, '#bfe4ff', 8, 40);
-    toast(n > 1 ? 'Two trout on one cast. Theo will never believe it.' : 'A creek trout. Small, silver, and very annoyed.');
-    updateToolbar();
-  } else toast(['Nothing. The line drifts.', 'A nibble, then nothing.', 'You catch a boot. You put it back.'][Math.floor(Math.random() * 3)]);
-}
-
 /* ---------- storm nights ---------- */
 var STORM_SCENES = [
   [['', "The wind gets into the walls and stays there. Somebody lights a second candle, then a third."],
     ['juniper', "Everybody keep your mouth covered if you go out. Nobody go out."],
-    ['cal', "I checked the shutters. Twice. Then once more, for luck.", 'think'],
+    ['cal', "I checked the shutters twice, then once more for luck.", 'think'],
     ['nettie', "Walt and I sat out a three-day dust once. Played cards the whole time. He cheated. I let him.", 'happy']],
   [['', "Something metal rolls down Harlow Street in the dark, clanging the whole way."],
     ['odette', "That's somebody's mailbox. Or a stop sign. I'll find out in the morning.", 'think'],
@@ -275,9 +258,9 @@ var STORM_SCENES = [
     ['ines', "Then let's make some noise of our own.", 'happy'],
     ['', "She starts a song. Cal keeps time on a pot lid, badly. Nobody minds."]],
   [['', "The windows go the color of weak tea. The candles flicker, but they hold."],
-    ['nettie', "Tell me something good. Everyone. One thing.", 'happy'],
+    ['nettie', "Everybody tell me one good thing. Just one.", 'happy'],
     ['juniper', "Nobody's needed stitches in two weeks.", 'happy'],
-    ['theo', "There's a heron at the creek. A real one.", 'happy'],
+    ['theo', "There's a heron down at the creek. A real one.", 'happy'],
     ['you', "We're all in the same room. That's my thing."],
     ['nettie', "That's the right answer. Somebody give {name} the good blanket.", 'happy']]
 ];

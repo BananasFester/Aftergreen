@@ -140,8 +140,9 @@ async def main():
         await go(page, "post")
         await go(page, "home")
         await go(page, "creek")
-        await ev(page, "G.energy=100; G.ev.fishN=0; var d=STRUCTS.filter(function(s){return s.id==='dock'})[0]; for(var i=0;i<6;i++) fishCatch(d)")
-        check(await ev(page, "G.ev.fishN") >= 1, "fishing catches trout")
+        await ev(page, "G.energy=100; G.ev.fishN=0; var d=STRUCTS.filter(function(s){return s.id==='dock'})[0]; placeXY(G, d.x+1, d.y-1); startFishing(d)")
+        check(await ev(page, "!!fishing && fishing.spot.water==='creek'"), "the dock is a fishing spot on the creek (tests/fish.py plays it)")
+        await ev(page, "stopFishing()")
 
         # bridge: building it opens the far bank
         before = await ev(page, "passable(15, 20) || passable(16,20)")

@@ -15,6 +15,7 @@ function onDown(e) {
   if (dlg.open) { advanceDialog(); return; }
   if (cardOpen || fading) return;
   if (sheetFn) { closeSheet(); return; }
+  if (fishing) { fishDown(); return; }
   try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
   var p = ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY };
   clearTimeout(pressTimer);
@@ -60,6 +61,7 @@ function onMove(e) {
   } else if (gesture === 'tip') { var w = toWorld(p.x, p.y), t = describe(w[0], w[1]); if (t) tipAt(p.x, p.y, t); else hideTip(); }
 }
 function onUp(e) {
+  if (fishing) fishUp();
   var p = ptrs[e.pointerId];
   if (!p) return;
   delete ptrs[e.pointerId];
@@ -122,6 +124,7 @@ function wire() {
   $('zout').addEventListener('click', function () { zoomBy(-1); });
   $('sheetx').addEventListener('click', function () { closeSheet(); });
   $('placedone').addEventListener('click', stopPlacing);
+  $('fishstop').addEventListener('click', function () { stopFishing(); });
   $('coach').addEventListener('click', nextCoach);
   $('dialog').addEventListener('click', advanceDialog);
   $('continue').addEventListener('click', function () {
@@ -192,7 +195,7 @@ function step(dt) {
     G.min += wdt / MIN_SEC;
     if (G.min >= DAY_END) { G.min = DAY_END; goSleep(true); }
     else if (R) updateRuin(wdt);
-    else { updatePlayer(wdt); travelStep(); updateNpcs(dt); updateDog(dt); }
+    else { updatePlayer(wdt); updateFishing(dt); travelStep(); updateNpcs(dt); updateDog(dt); }
     edgeScroll(dt);
   }
   updateDialog(dt);

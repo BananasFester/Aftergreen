@@ -12,6 +12,11 @@ Choices already made by the owner:
 - Connection: friendships and romance, and growing a community.
 - Places: the homestead is its own land now, with Harlow Street, the Old District, the creek and the trading post around it; houses have walk-in rooms. Six neighbors: Juniper, Cal, Nettie, Theo, Odette and Ines. Events: gatherings, a notice board, visitors at the post, storm nights.
 - Offered and not picked: raids on your home, a family you build, a radio mystery. Ask before adding any of these.
+- Decided 2026-12-20, after the owner played it:
+  - Story arc: what poisoned the valley. Trace the sickness upstream to a new place (an old reservoir or dam works), in chapters, and heal the creek at its source.
+  - Hunting is active: animals roam the woods and you stalk them with a sling or bow. This is the one exception to "combat in ruins only". Keep it all-ages: no blood or gore, a catch just becomes an item.
+  - Customization, all four: fix up Harlow Street (houses, square, lamps), lay out the homestead with movable buildings, decorate rooms, and a much bigger decoration catalogue.
+  - Fishing gets reworked first, into a minigame (cast, bite, reel), with fish by place, weather and time, and a catch log Theo reacts to. Then the places get audited so each one earns its visits, then the ruins get deeper.
 
 ## Commands
 
@@ -28,6 +33,8 @@ python3 tests/touch.py   # taps land under the finger, near misses still count
 python3 tests/map.py     # the map, Walt's spots, walking to a place from the map
 python3 tests/fight.py   # swings land mid-swing, enemies wind up before they bite
 python3 tests/talk.py    # line markup everywhere, beats and moods, openers, every heart-to-heart
+python3 tests/camera.py  # the camera follows you again after arrivals, meals and build reveals
+python3 tests/fish.py    # fishing: cast, spook, strike, reel and snap, what bites where, the log, Theo, Mossback
 python3 tests/balance.py # 50-day farming bot
 python3 tests/healed.py  # screenshots of the healed valley and weather
 ```
@@ -54,19 +61,20 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `12_save` | local save, plus account save when available |
 | `13_main` | input, loop, boot |
 | `14_zones` | every place and room: layout, links, debris, moving between them, neighbors across places |
-| `15_events` | gatherings, notice board, Hollis and drifters at the post, Odette's counter, fishing, storm nights |
+| `15_events` | gatherings, notice board, Hollis and drifters at the post, Odette's counter, storm nights |
 | `16_places` | art for houses, ruined shells, furniture and the props of the new places |
 | `17_map` | Walt's map: the map sheet, what you've seen of each place, his six hidden spots, walking to a place, Nettie recognizing his hand |
 | `18_moves` | how bodies and tools move: tool art, wind-up and strike, the swing smear, impact sparks, hit-stop, enemy flash and lunge |
 | `19_talk` | the deeper layer of everyday talk: openers that notice how you are, heart-to-hearts behind "Got a minute?", answers to "How are you holding up?", callbacks to old choices |
 | `20_scene` | how a conversation plays: line markup, typing with beats, living portraits (blink, mouth, mood effects), the speaker's emote, camera framing |
+| `21_fish` | fishing: the spots, which fish bite where and when, the cast/wait/strike/reel minigame and its panel, Old Mossback, Theo's remarks, the catch log tab |
 
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.
 - Phone first: check at 390x844, keep touch targets large, never hide anything tappable under the HUD.
 - Screen to world goes through `toWorld` in `09_render`, which measures the canvas as shown. Don't size or map from `window.innerHeight`: an installed iPhone app can report it short, which stretches the picture away from the taps.
 - No emoji in the UI and no `alert()`. Wrap `localStorage` in try/catch.
-- Dialogue uses contractions and sounds like people talking. Keep lines short and let timing carry the feeling: in any line `|` holds a beat, `[sad]` (any portrait mood) changes the face from that point, and `*word*` leans on a word. `tests/talk.py` checks the markup in every line.
+- Dialogue uses contractions and sounds like people talking: whole sentences, joined the way people join them ("I found a button on the road today. Just a plain old button, but I'm keeping it."), not strings of one- to three-word fragments ("Just a button. I'm keeping it."). The owner found the clipped style weird. Save `|` for a real pause before a turn or a hard truth, one or two per line at most; sentence ends already pause on their own. `[sad]` (any portrait mood) changes the face from that point, and `*word*` leans on a word. `tests/talk.py` checks the markup in every line.
 - Sound uses real instrument samples and recorded foley only. No oscillator beeps or synth music.
 
 ## Places
@@ -105,6 +113,7 @@ installed copies. When the page starts loading a new file, add it to `shipped` i
 - Nobody has listened to the audio. It was checked by measurement only.
 - The account save has only run against a mock.
 - The places overhaul (zones, rooms, events, Theo, Odette, Ines) and the map have only been played by the test scripts.
+- Fishing's timing (bite window, how fast the line tightens when a fish runs) was tuned by reasoning and a test bot, not by a person on a phone. Tune in `FISH` and `updateFishing` in `21_fish`.
 
 ## Pacing, the likely first fix
 
