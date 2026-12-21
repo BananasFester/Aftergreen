@@ -38,7 +38,9 @@ var ITEMS = {
   mossback: { n: 'Old Mossback', food: 90, d: 'A carp as long as your arm, green down the back. Nobody will believe you.' },
   panfish: { n: 'Pan-fried perch', food: 34, d: 'Crisp at the edges. Tastes like the pond got better.' },
   smoked: { n: 'Smoked eel', food: 44, d: 'Rich and dark. Keeps for days.' },
-  chowder: { n: 'Catfish chowder', food: 62, d: 'Thick, hot, and enough for a cold night.' }
+  chowder: { n: 'Catfish chowder', food: 62, d: 'Thick, hot, and enough for a cold night.' },
+  logbook: { n: "Foreman's logbook", quest: true, d: 'From the bottom of the waterworks depot. The last pages say the poison came from upstream, from the dam works. Show Cal.' },
+  classnotes: { n: "Kids' notes", d: 'Construction paper from the Harlow school music room. WHAT I WANT TO BE. One mentions Ms. Duarte.' }
 };
 var SEED_ORDER = ['s_mustard', 's_scrub', 's_potato', 's_bean', 's_moon'];
 

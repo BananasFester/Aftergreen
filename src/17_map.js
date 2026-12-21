@@ -343,7 +343,7 @@ function drawMap(g, L, s) {
     mapText(g, PEOPLE[id].n, px, py - s * 3.2, s, INK, 'center', false, false, 0.8);
   });
   /* you */
-  var me = R ? { z: 'district', x: R.id === 'pharmacy' ? 8.5 : 35.5, y: 8.5 } : onMapAt(Z, G.px / TS, (G.py - 4) / TS);
+  var me = R ? { z: 'district', x: RUIN_DOORS[R.id][0] + 0.5, y: RUIN_DOORS[R.id][1] + 0.5 } : onMapAt(Z, G.px / TS, (G.py - 4) / TS);
   if (me) {
     var mx2 = (L[me.z][0] + me.x) * s, my2 = (L[me.z][1] + me.y) * s;
     g.fillStyle = 'rgba(200,71,58,.25)'; g.beginPath(); g.arc(mx2, my2, s * 4, 0, Math.PI * 2); g.fill();

@@ -88,7 +88,8 @@ var COACH = {
   watered: 'Now patch the radio at the workbench, then go inside the shack and sleep in your bed. Plants grow overnight.',
   roads: 'Walk to the edge of the map where a yellow sign points, and you travel there: the lane east goes to Harlow Street. The Map button on the right shows every road.',
   people: 'Tap a neighbor to talk. You can give one gift a day. A ! means they have something for you.',
-  ruin: 'Tap a creature to fight it, or a crate to search it. The ladder you came down takes you back outside.',
+  ruin: 'Tap a creature to fight it, or a crate to search it. When something winds up to hit you, tap Dodge. The ladder you came down takes you back outside.',
+  salvage: 'Ruined buildings with a glint over them are worth searching. Each one fills back up after a few days.',
   fish: 'Tap to cast. Wait until the bobber goes all the way under, then tap fast. Hold to reel, and let go whenever the fish runs.',
   ripe: 'Something is ripe. Tap it to harvest.'
 };
@@ -494,7 +495,8 @@ function openMenu() {
       'Clear debris for scrap and wood. Build projects at the workbench.',
       'Walk off the edge of the map where a yellow sign points to travel: Harlow Street to the east, the Old District north, the creek west, the trading post south. The Map shows every road and can walk you to a place.',
       'The map was left by someone called W. His notes point to things hidden around the valley.',
-      'Search the ruins in the Old District for parts and lost things.',
+      'Search the ruins in the Old District for parts and lost things. They go five floors down, and something guards the bottom. Dodge when a creature winds up to hit.',
+      'Ruined shops and buildings with a glint over them are worth picking through. They fill back up every few days.',
       'Befriend or court your neighbors. Their houses are on Harlow Street. Check the notice board for requests.',
       'Tap the creek dock to fish: tap to cast, wait for the bobber to go all the way under, tap, then hold to reel and let go when the fish runs. Different fish bite in different water, weather and hours.',
       'Hollis trades at the post every fourth morning.',
@@ -541,7 +543,7 @@ function hideTip() { $('tip').classList.add('hidden'); }
 function describe(wx, wy) {
   if (R) {
     var e = R.enemies.filter(function (q) { return Math.abs(q.x - wx) < 18 && Math.abs(q.y - 12 - wy) < 20; })[0];
-    return e ? { mite: 'Rust mite. Small, quick, nippy.', hound: 'Scrap hound. Hits hard.', wisp: 'Glow wisp. A leak that learned to drift.' }[e.type] : '';
+    return e ? FOE_INFO[e.type] : '';
   }
   var tx = Math.floor(wx / TS), ty = Math.floor(wy / TS), k;
   if (!inMap(tx, ty)) return '';
@@ -550,7 +552,7 @@ function describe(wx, wy) {
   for (k = 0; k < vis.length; k++) if (Math.abs(wx - vis[k].x) < 16 && wy > vis[k].y - 40 && wy < vis[k].y + 8) return vis[k].id === 'hollis' ? 'Hollis, a trader with a cart.' : VIS[vis[k].id].n + ', passing through.';
   if (G.dog && Math.abs(wx - G.dog.x) < 16 && wy > G.dog.y - 24 && wy < G.dog.y + 6) return G.dogName + '. A very good dog.';
   var s = structHit(wx, wy);
-  if (s) return s.n;
+  if (s) return SALVAGE[s.id] ? s.n + (salvageReady(s.id) ? '. Worth searching.' : '. Picked over for now.') : s.n;
   var i = idx(tx, ty), pl = G.plots[i], o = G.objs[i];
   if (pl && pl.c) { var c = CROPS[pl.c]; return c.n + '. ' + (pl.r ? 'Ready to harvest.' : pl.a + ' of ' + c.days + ' days. ' + (pl.w ? 'Watered.' : 'Needs water.')) + ' Soil ' + G.tox[i] + '% toxic.'; }
   if (o) return OBJ_INFO[o[0]].n + '.';

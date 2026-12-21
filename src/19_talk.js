@@ -138,6 +138,33 @@ var TALK_MORE = {
   }
 };
 
+/* what they say once, the first time they see you after you've been somewhere that matters to them */
+var RUIN_NEWS = {
+  cal: { need: function () { return count('logbook') > 0; }, key: 'logbook', s: [
+    S("[surprised]Is that the foreman's logbook from the depot? Let me see it."),
+    S("Contaminant at intake, source upstream.|| [think]That's the dam works, up past the ridge."),
+    S("If the poison's coming down from there, it'll keep coming no matter how much mustard we plant.", "sad"),
+    S("I'm going to need to think about this. Hang on to that book.", "think")] },
+  juniper: { need: function () { return !!G.flags.warden_pharmacy; }, key: 'stockroom', s: [
+    S("[surprised]You got all the way down to the stockroom under the pharmacy?"),
+    S("Those were my jars. I hid what was left down there when people started breaking in,| [sad]and then I was too scared to go back for it."),
+    S("Thank you for going where I couldn't.", "happy")] },
+  ines: { need: function () { return !!G.flags.warden_school && !G.flags.notes; }, key: 'school', s: [
+    S("Somebody said you went down into the old school.", "think"),
+    S("[sad]I haven't been able to walk past it since we closed.| Is the music room still there?")] }
+};
+function ruinNews(id) {
+  var r = RUIN_NEWS[id], n = G.npc[id];
+  if (!r || n.seen['n_' + r.key] || !r.need()) return null;
+  n.seen['n_' + r.key] = G.day;
+  return r.s;
+}
+var INES_NOTES = [
+  S("[surprised]Where did you... These are from my classroom."),
+  S("Marisol, Teo, little Danny with the drum.| [sad]I remember every one of them."),
+  S("\"Music teacher, like Ms. Duarte.\"|| [blush]I'm going to put this one on the piano, where I can see it every day.", "happy")
+];
+
 /* the first thing they say today, if something's up */
 function opener(id) {
   var o = TALK_MORE[id] && TALK_MORE[id].open, n = G.npc[id];
@@ -162,6 +189,8 @@ function recallLine(id) {
 }
 function dailyLine(id) {
   var n = G.npc[id], mood = n.partner || n.court ? 'happy' : 'neutral';
+  var news = ruinNews(id);
+  if (news) return news;
   var line = (id === 'theo' && theoFishLine()) || opener(id) || recallLine(id) || chatter(id);
   return [S(line, mood)];
 }

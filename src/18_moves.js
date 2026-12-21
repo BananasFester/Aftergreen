@@ -168,7 +168,7 @@ function whiteOf(cv) {
 }
 function foeOffset(e) {
   var ax = G.rx - e.x, ay = G.ry - e.y, d = Math.sqrt(ax * ax + ay * ay) || 1, ox = 0, oy = 0;
-  if (e.wind > 0) { var w = 1 - e.wind / 0.3; ox = -ax / d * 3 * w + (Math.random() - 0.5) * 1.6 * w; oy = -ay / d * 2 * w; }
+  if (e.wind > 0) { var w = 1 - e.wind / (e.windT || 0.3); ox = -ax / d * 3 * w + (Math.random() - 0.5) * 1.6 * w; oy = -ay / d * 2 * w; }
   else if (e.lunge > 0) { var l = Math.sin((1 - e.lunge / 0.16) * Math.PI); ox = ax / d * 9 * l; oy = ay / d * 7 * l; }
   return [ox, oy];
 }

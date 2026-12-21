@@ -125,6 +125,7 @@ function wire() {
   $('sheetx').addEventListener('click', function () { closeSheet(); });
   $('placedone').addEventListener('click', stopPlacing);
   $('fishstop').addEventListener('click', function () { stopFishing(); });
+  $('dodge').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); audioInit(); dodge(); });
   $('coach').addEventListener('click', nextCoach);
   $('dialog').addEventListener('click', advanceDialog);
   $('continue').addEventListener('click', function () {

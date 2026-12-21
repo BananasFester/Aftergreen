@@ -57,6 +57,7 @@ function giftable() {
 function giftTo(id, item) {
   var n = G.npc[id], p = PEOPLE[id], T = TALK[id];
   if (item === 'bouquet') { courtWith(id); return; }
+  if (item === 'classnotes' && id === 'ines') { take(item, 1); n.gift = G.day; sfx('gift'); runDialog(id, INES_NOTES, function () { addPts(id, 90); G.flags.notes = 1; }); return; }
   var kind = p.loved.indexOf(item) >= 0 ? 'loved' : p.liked.indexOf(item) >= 0 ? 'liked' : p.hated.indexOf(item) >= 0 ? 'hated' : 'neutral';
   take(item, 1); n.gift = G.day;
   sfx('gift');
@@ -259,27 +260,20 @@ function refill() {
   toast(G.built.pump ? 'Can filled. Clean, cold water.' : 'Can filled. Barrel has ' + G.barrel + ' left.');
   updateToolbar();
 }
-function searchCar() {
-  if (G.flags.car) { toast('Nothing left but the smell of old seats.'); return; }
-  G.flags.car = 1;
-  give('scrap', 3); give('musicbox', 1);
-  sfx('break');
-  toast('In the trunk: 3 scrap and a little music box.');
-}
 function useStruct(s) {
   if (s.door) { enterDoor(s); return; }
+  if (SALVAGE[s.id]) { salvage(s); return; }
   if (s.kind === 'furn') { useFurniture(s); return; }
   if (s.kind === 'mark') { findMark(s); return; }
   if (s.kind === 'shell') { toast(s.n + '. Gutted. The floors fell in years ago.'); return; }
-  if (s.kind === 'house') { toast(s.n === 'Empty house' ? 'Boarded up and empty. Sound walls, though.' : s.n + '.'); return; }
+  if (s.kind === 'house') { toast(s.n === 'Empty house' ? 'Boarded up and empty, but the walls are sound. Somebody could live here, with some work.' : s.n + '.'); return; }
   if (s.id === 'radio') { if (G.built.radio) radioCard(); else projectCard('radio'); }
   else if (s.id === 'bench') openWorkbench('build');
   else if (s.id === 'barrel') refill();
   else if (s.id === 'pump') { if (G.built.pump) refill(); else projectCard('pump'); }
   else if (s.id === 'fire') { if (G.ev && G.ev.due && G.ev.dueDay <= G.day && G.min >= 720) runGathering(); else if (G.built.fire) openFire(); else projectCard('fire'); }
   else if (s.id === 'table') { if (G.ev && G.ev.due && G.ev.dueDay <= G.day && G.min >= 720) runGathering(); else openFire(); }
-  else if (s.id === 'pharmacy' || s.id === 'depot') askRuin(s.id);
-  else if (s.id === 'car') searchCar();
+  else if (RUINS[s.id]) askRuin(s.id);
   else if (s.id === 'shed') toast('Jar after jar, every one labeled.');
   else if (s.id === 'board') openBoard();
   else if (s.id === 'slamp') toast(G.flags.lights ? 'Strung with salvage bulbs since Lantern Night.' : 'Dead for years. The glass is still in it, somehow.');

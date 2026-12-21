@@ -121,7 +121,7 @@ var ZONES = {
       { id: 'pharmacy', x: 6, y: 5, w: 5, h: 3, n: 'Old pharmacy' },
       { id: 'depot', x: 33, y: 5, w: 5, h: 3, n: 'Waterworks depot' },
       { id: 'car', x: 13, y: 16, w: 3, h: 2, n: 'Wrecked sedan' },
-      { id: 'shell1', kind: 'shell', v: 1, x: 14, y: 4, w: 5, h: 3, n: 'Gutted offices' },
+      { id: 'school', x: 14, y: 4, w: 5, h: 3, n: 'Harlow school' },
       { id: 'shell2', kind: 'shell', v: 2, x: 24, y: 3, w: 5, h: 3, n: 'Fallen theater' },
       { id: 'shell3', kind: 'shell', v: 0, x: 3, y: 18, w: 5, h: 3, n: 'Hardware store, picked clean' },
       { id: 'shell4', kind: 'shell', v: 1, x: 30, y: 18, w: 5, h: 3, n: 'Bus depot' },
@@ -435,8 +435,8 @@ function enterZone(to, from) {
 }
 function zoneFirstVisit(id) {
   var lines = {
-    street: 'Harlow Street. Most of the town is boarded up, but the houses are sound. People could live here again.',
-    district: 'The Old District. The pharmacy and the waterworks depot are worth searching. Things nest inside.',
+    street: 'Harlow Street. Most of the town is boarded up, but the houses are sound. People could live here again, and the burned-out shops are still worth picking through.',
+    district: 'The Old District. The pharmacy, the waterworks depot and the old school go deep, and things nest inside. The gutted buildings are worth picking through.',
     creek: 'The creek still runs. Dead woods on both banks, and a dock somebody has been keeping up.',
     post: 'The old trading post on the highway. There is smoke from the stovepipe.'
   };

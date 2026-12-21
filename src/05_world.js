@@ -8,7 +8,7 @@ var solidStruct = new Uint8Array(NT);
 var farmCount = 0;
 
 var STRUCTS = [];
-var RUIN_DOORS = { pharmacy: [8, 8], depot: [35, 8] };
+var RUIN_DOORS = { pharmacy: [8, 8], depot: [35, 8], school: [16, 7] };
 var HOME_POND = [10, 37];
 var HOME_CLEAN = [17, 21];
 var ARRIVE_SPOT = [22, 19];

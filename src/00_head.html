@@ -87,6 +87,7 @@ canvas.px{image-rendering:pixelated;image-rendering:crisp-edges}
   <button id="zout" aria-label="Zoom out">&#8722;</button>
 </div>
 <div id="hint" class="plate hidden"></div>
+<button id="dodge" aria-label="Dodge">Dodge</button>
 <div id="fishui" class="plate hidden"><div id="fishmsg"></div>
   <div class="frow"><span id="fishlab">Cast</span><div class="meter"><i id="fishbar"></i></div></div>
   <div class="frow" id="fishrow2"><span>Reel</span><div class="meter"><i id="fishprog"></i></div></div>
@@ -176,7 +177,10 @@ input[type=range]{width:100%;accent-color:var(--amber);height:34px}
 #fishstop{pointer-events:auto;display:block;margin:4px 0 0 auto;min-height:44px;padding:0 16px}
 #app.placing #toasts{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
 #app.fishing #toasts{bottom:calc(176px + env(safe-area-inset-bottom,0px))}
-#app.inruin #toasts{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#app.inruin #toasts{bottom:calc(20px + env(safe-area-inset-bottom,0px));right:116px}
+#dodge{display:none}
+#app.inruin #dodge{display:block;position:absolute;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:88px;height:88px;border-radius:50%;font-size:16px;font-weight:700;background:var(--steel);border:2px solid var(--edge);color:var(--amber);box-shadow:inset 0 0 0 1px var(--steel3),0 3px 0 rgba(0,0,0,.35);touch-action:none}
+#app.inruin #dodge.cool{opacity:.45}
 </style>
 <div id="coach" class="plate hidden"></div>
 <div id="dialog" class="plate hidden">

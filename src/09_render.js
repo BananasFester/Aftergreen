@@ -397,6 +397,7 @@ function drawValley(t) {
   }
   if (Z === 'street' && G.built.fire) drawFlame(22.5 * TS, 22.55 * TS, t);
   drawFishing(t);
+  drawSalvageGlints(t);
   drawCritters(t, x0, y0, x1, y1);
   PIDS.forEach(function (id) {
     var n = G.npc[id];
@@ -581,15 +582,27 @@ function drawRuinScene(t) {
     var x = n % RW, y = (n / RW) | 0, arr = objSprites[OBJ.RUBBLE], cv = arr[(x + y) % arr.length];
     list.push({ y: y * TS + 24, fn: function () { ctx.drawImage(cv, x * TS, (y + 1) * TS - cv.height); } });
   });
+  /* the warden's slam: a ring on the floor that fills in as it winds up */
+  R.enemies.forEach(function (e) {
+    if (!(e.slam > 0)) return;
+    var k2 = 1 - e.slam / SLAM_WIND;
+    ctx.save(); ctx.translate(e.x, e.y); ctx.scale(1, 1 / 1.4);
+    ctx.fillStyle = 'rgba(229,98,77,' + (0.12 + 0.25 * k2).toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(0, 0, SLAM_R * k2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,140,110,' + (0.5 + 0.5 * Math.abs(Math.sin(t * 18))).toFixed(2) + ')'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, SLAM_R, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  });
   R.crates.forEach(function (c) {
     list.push({ y: c.y * TS + 26, fn: function () { shadow(c.x * TS + 16, c.y * TS + 28, 13, 4); ctx.drawImage(crateSprite(c.open, c.quest), c.x * TS + 2, c.y * TS + 3); } });
   });
   R.enemies.forEach(function (e) {
     list.push({ y: e.y, fn: function () {
       var fr = enemySprites[e.type][Math.floor(t * (e.awake ? 8 : 2) + e.x) % 2], bob = e.type === 'wisp' ? Math.sin(t * 4 + e.y) * 3 - 8 : 0;
-      shadow(e.x, e.y, e.type === 'hound' ? 14 : 9, 3.5);
+      shadow(e.x, e.y, { hound: 14, crawler: 17, warden: 26, spore: 7 }[e.type] || 9, e.type === 'warden' ? 6 : 3.5);
       var face = G.rx < e.x ? -1 : 1, off = foeOffset(e), sq = e.flash > 0 ? e.flash / 0.18 : 0;
-      if (e.wind > 0) sq = -0.6 * (1 - e.wind / 0.3);
+      if (e.wind > 0) sq = -0.6 * (1 - e.wind / (e.windT || 0.3));
+      if (e.slam > 0) sq = -0.5 * (1 - e.slam / SLAM_WIND);
       ctx.save(); ctx.translate(Math.round(e.x + off[0]), Math.round(e.y + bob + off[1])); ctx.scale(face * (1 + 0.18 * sq), 1 - 0.16 * sq);
       ctx.drawImage(e.flash > 0.08 ? whiteOf(fr) : fr, -fr.width / 2, -fr.height + 4);
       ctx.restore();
@@ -597,20 +610,23 @@ function drawRuinScene(t) {
   });
   list.push({ y: G.ry, fn: function () {
     var rc = R.recoil > 0 ? [R.rcx * 4 * R.recoil / 0.16, R.rcy * 3 * R.recoil / 0.16] : null;
+    if (R.iframe > 0 && Math.floor(t * 30) % 2) ctx.globalAlpha = 0.45;
     drawActor(G.look, G.rx, G.ry, G.dir, P.moving, P.dist, R.swing > 0 ? { tool: 'bar', p: 1 - R.swing / SWING_T, hit: SWING_HIT } : null, rc);
   } });
   list.sort(function (a, b) { return a.y - b.y; });
   list.forEach(function (e) { e.fn(); });
+  ctx.globalAlpha = 1;
   R.enemies.forEach(function (e) {
-    var max = ENEMY[e.type].hp;
-    if (e.hp >= max) return;
-    ctx.fillStyle = '#1e1713'; ctx.fillRect(e.x - 11, e.y - 34, 22, 5);
-    ctx.fillStyle = '#e5624d'; ctx.fillRect(e.x - 10, e.y - 33, 20 * e.hp / max, 3);
+    var max = ENEMY[e.type].hp, boss = ENEMY[e.type].boss;
+    if (e.hp >= max && !(boss && e.awake)) return;
+    var w = boss ? 44 : 22, top = boss ? e.y - 58 : e.y - 34;
+    ctx.fillStyle = '#1e1713'; ctx.fillRect(e.x - w / 2, top, w, 5);
+    ctx.fillStyle = '#e5624d'; ctx.fillRect(e.x - w / 2 + 1, top + 1, (w - 2) * e.hp / max, 3);
   });
   drawParts();
   drawBursts();
   lightG.globalCompositeOperation = 'source-over';
-  lightG.fillStyle = R.floor === 1 ? 'rgb(86,80,96)' : R.floor === 2 ? 'rgb(58,54,74)' : 'rgb(38,36,56)';
+  lightG.fillStyle = ['', 'rgb(86,80,96)', 'rgb(58,54,74)', 'rgb(38,36,56)', 'rgb(30,30,48)', 'rgb(26,24,42)'][R.floor] || 'rgb(26,24,42)';
   lightG.fillRect(0, 0, lightCv.width, lightCv.height);
   lightG.globalCompositeOperation = 'lighter';
   lamp(G.rx, G.ry - 14, 150 + Math.sin(t * 8) * 3, '255,206,150', 0.95);

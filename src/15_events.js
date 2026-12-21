@@ -1,6 +1,6 @@
 /* events: gatherings in the square, the notice board, visitors at the post, Odette's counter and storm nights */
 function newEvents() {
-  return { done: {}, due: '', dueDay: 0, req: [], reqDone: 0, drift: {}, drifter: '', driftDay: 0, storm: 0, stormSeen: 0, storms: 0, trade: {}, fishDay: 0, fishN: 0, fishLog: {}, rigDay: 0 };
+  return { done: {}, due: '', dueDay: 0, req: [], reqDone: 0, drift: {}, drifter: '', driftDay: 0, storm: 0, stormSeen: 0, storms: 0, trade: {}, fishDay: 0, fishN: 0, fishLog: {}, salv: {}, salvSeen: {}, rigDay: 0 };
 }
 function neighborsHere() { return PIDS.filter(function (id) { return G.npc[id].here; }); }
 

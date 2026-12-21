@@ -1,9 +1,30 @@
 /* ruins: salvage floors with light combat */
 var R = null;
 var RW = 15, RH = 19;
-var ENEMY = { mite: { hp: 2, spd: 50, dmg: 4 }, hound: { hp: 4, spd: 76, dmg: 9 }, wisp: { hp: 3, spd: 44, dmg: 6 } };
+/* wind: seconds of visible wind-up before a bite. The warden also slams the floor around it, which you have to get clear of */
+var ENEMY = {
+  mite: { hp: 2, spd: 50, dmg: 4 }, hound: { hp: 4, spd: 76, dmg: 9 }, wisp: { hp: 3, spd: 44, dmg: 6 },
+  crawler: { hp: 6, spd: 34, dmg: 12, wind: 0.5 }, spore: { hp: 1, spd: 66, dmg: 3, wind: 0.22 },
+  warden: { hp: 16, spd: 32, dmg: 14, wind: 0.45, boss: true }
+};
+var RUIN_FLOORS = 5, SLAM_R = 74, SLAM_WIND = 1.0;
+var RUINS = { pharmacy: 'Old pharmacy', depot: 'Waterworks depot', school: 'Harlow school' };
+var FOE_INFO = {
+  mite: 'Rust mite. Small, quick, nippy.', hound: 'Scrap hound. Hits hard.', wisp: 'Glow wisp. A leak that learned to drift.',
+  crawler: 'Pipe crawler. Slow to wind up, and it hurts when it lands.', spore: 'Spore puff. Pops at a touch, but they come in crowds.',
+  warden: 'The warden. A heap of scrap that pulled itself together. Watch for the slam and get clear.'
+};
+/* the bottom floor: what you find behind the warden, the first time */
+var WARDEN_FIND = {
+  pharmacy: { title: 'The stockroom', loot: [['peaches', 2], ['s_moon', 3], ['compost', 3]],
+    text: 'Behind where the warden stood, the stockroom door is still locked from the inside. Through the gap you can see a row of jars, labeled in careful handwriting: CLINIC. J.V. DO NOT TAKE. Somebody hid the last of the medicine down here and never came back for it. What is still good, you take.' },
+  depot: { title: 'The intake room', loot: [['logbook', 1]],
+    text: "The bottom of the depot is the old intake room. On the foreman's desk, under years of dust, sits a logbook. The last pages all record the same reading, circled harder every day: CONTAMINANT AT INTAKE. SOURCE UPSTREAM. DAM WORKS NOT ANSWERING. The final entry is a single line: Shut the valves. Tell people not to drink it." },
+  school: { title: 'The music room', loot: [['classnotes', 1]],
+    text: 'Past the warden is the music room. The chairs are still set in a half circle. On the wall hangs a row of construction-paper notes, one for every kid: WHAT I WANT TO BE. One of them says MUSIC TEACHER, LIKE MS. DUARTE, with a drawing of a guitar. You take them down carefully.' }
+};
 
-function ruinName(id) { return id === 'pharmacy' ? 'Old pharmacy' : 'Waterworks depot'; }
+function ruinName(id) { return RUINS[id] || 'Ruin'; }
 function askRuin(id) {
   if (G.min > DAY_END - 150) { showCard({ title: ruinName(id), text: "It's too late to go poking around in the dark. Try tomorrow.", buttons: [['Alright', null]] }); return; }
   showCard({
@@ -59,13 +80,16 @@ function bfs(passFn, sx, sy, goalFn) {
 function crateLoot(rng, floor, id) {
   var common = id === 'pharmacy'
     ? [['peaches', 1], ['s_potato', 3], ['s_bean', 3], ['wood', 3], ['scrap', 3], ['photo', 1], ['fieldbook', 1], ['compost', 2], ['s_moon', 2]]
-    : [['scrap', 4], ['scrap', 3], ['part', 1], ['coffee', 1], ['gear', 1], ['wood', 3], ['musicbox', 1], ['peaches', 1], ['s_scrub', 3]];
+    : id === 'school'
+      ? [['wood', 3], ['wood', 2], ['photo', 1], ['musicbox', 1], ['s_moon', 2], ['fieldbook', 1], ['scrap', 2], ['peaches', 1], ['s_bean', 3]]
+      : [['scrap', 4], ['scrap', 3], ['part', 1], ['coffee', 1], ['gear', 1], ['wood', 3], ['musicbox', 1], ['peaches', 1], ['s_scrub', 3]];
+  if (floor >= 4 && rng() < 0.35) return [pick(rng, common), ['part', 1]];
   var a = pick(rng, common), got = [[a[0], a[1]]];
   if (rng() < 0.45 + floor * 0.1) got.push(rng() < 0.6 ? ['scrap', rint(rng, 1, 3)] : ['s_potato', 2]);
   return got;
 }
 function makeFloor(floor) {
-  var rng = makeRng((G.seed ^ (G.day * 7919) ^ (floor * 131) ^ (R.id === 'depot' ? 77 : 13)) >>> 0);
+  var rng = makeRng((G.seed ^ (G.day * 7919) ^ (floor * 131) ^ ({ depot: 77, school: 41 }[R.id] || 13)) >>> 0);
   var up = [7, RH - 2], down = null, map, spots = [], tries = 0;
   function set(x, y, v) { if (x > 0 && y > 0 && x < RW - 1 && y < RH - 1) map[y * RW + x] = v; }
   while (tries++ < 60) {
@@ -78,7 +102,7 @@ function makeFloor(floor) {
     }
     for (k = 0; k < 11; k++) set(rint(rng, 1, RW - 2), rint(rng, 2, RH - 5), 2);
     for (var dy = -2; dy <= 0; dy++) for (var dx = -1; dx <= 1; dx++) set(up[0] + dx, up[1] + dy, 0);
-    down = floor < 3 ? [rint(rng, 2, RW - 3), 1] : null;
+    down = floor < RUIN_FLOORS ? [rint(rng, 2, RW - 3), 1] : null;
     if (down) { set(down[0], down[1], 0); set(down[0], 2, 0); }
     var reach = bfs(function (ax, ay) { return !rBlocked(map, ax, ay); }, up[0], up[1], null);
     if (down && !reach.some(function (t) { return t[0] === down[0] && t[1] === down[1]; })) continue;
@@ -110,14 +134,18 @@ function makeFloor(floor) {
     }) && (!down || seenNow.some(function (t) { return t[0] === down[0] && t[1] === down[1]; }));
     if (!ok) R.crates.pop();
   }
-  var kinds = floor === 1 ? ['mite', 'mite', 'mite'] : floor === 2 ? ['mite', 'hound', 'mite', 'wisp'] : ['hound', 'wisp', 'hound', 'mite', 'wisp'];
+  var kinds = [null, ['mite', 'mite', 'mite'], ['mite', 'hound', 'mite', 'wisp'], ['hound', 'wisp', 'hound', 'mite', 'wisp'],
+    ['crawler', 'spore', 'spore', 'hound', 'spore', 'wisp'], ['warden', 'spore', 'spore', 'mite']][floor];
   if (floor === 1 && (G.stats.ruins || 0) <= 1) kinds = ['mite', 'mite'];
   var far = spots.filter(function (t) { return Math.abs(t[0] - up[0]) + Math.abs(t[1] - up[1]) > 8 && rPass(t[0], t[1]); });
+  /* the warden waits as far from the ladder as it can get */
+  far.sort(function (a, b) { return (Math.abs(b[0] - up[0]) + Math.abs(b[1] - up[1])) - (Math.abs(a[0] - up[0]) + Math.abs(a[1] - up[1])); });
   kinds.forEach(function (k) {
     if (!far.length) return;
-    var t = far.splice(Math.floor(rng() * far.length), 1)[0];
-    R.enemies.push({ type: k, x: (t[0] + 0.5) * TS, y: t[1] * TS + 22, hp: ENEMY[k].hp, cd: 0.8, path: [], re: 0, flash: 0, awake: false });
+    var t = ENEMY[k].boss ? far.shift() : far.splice(Math.floor(rng() * far.length), 1)[0];
+    R.enemies.push({ type: k, x: (t[0] + 0.5) * TS, y: t[1] * TS + 22, hp: ENEMY[k].hp, cd: 0.8, path: [], re: 0, flash: 0, awake: false, slam: 0, slamCd: 3 });
   });
+  R.dash = null; R.iframe = 0; R.dodgeCd = 0;
   G.rx = (up[0] + 0.5) * TS; G.ry = up[1] * TS + 22; G.dir = 3;
   paintRuin();
   snapCam();
@@ -125,12 +153,13 @@ function makeFloor(floor) {
 function ruinTile() { return [Math.floor(G.rx / TS), Math.floor((G.ry - 4) / TS)]; }
 function paintRuin() {
   var c = mkCanvas(RW * TS, RH * TS), g = c.getContext('2d'), p = pen(g), x, y;
-  var phar = R.id === 'pharmacy';
-  var rng = makeRng(R.floor * 991 + (phar ? 3 : 4) + G.day);
-  g.fillStyle = phar ? '#4a4c46' : '#474240'; g.fillRect(0, 0, c.width, c.height);
+  var phar = R.id === 'pharmacy', school = R.id === 'school';
+  var rng = makeRng(R.floor * 991 + (phar ? 3 : school ? 5 : 4) + G.day);
+  g.fillStyle = phar ? '#4a4c46' : school ? '#5a4634' : '#474240'; g.fillRect(0, 0, c.width, c.height);
   for (y = 0; y < RH; y++) for (x = 0; x < RW; x++) {
     var X = x * TS, Y = y * TS;
     if (phar) { p.r(X, Y, 16, 16, '#53564e'); p.r(X + 16, Y + 16, 16, 16, '#53564e'); }
+    else if (school) { for (var b = 0; b < 4; b++) p.r(X, Y + b * 8 + 7, TS, 1, '#4a3a2a'); p.r(X + ((y * 13) % 24), Y, 1, TS, '#4a3a2a'); }
     else { p.r(X, Y + 15, TS, 1, '#3a3634'); p.r(X + 15, Y, 1, TS, '#3a3634'); }
     for (var k = 0; k < 5; k++) p.r(X + rng() * 30, Y + rng() * 30, 2, 2, rng() < 0.5 ? '#3b3b36' : '#5e5d55');
     if (rng() < 0.12) p.l(X + rng() * 32, Y + rng() * 32, X + rng() * 32, Y + rng() * 32, '#2c2b28', 1);
@@ -140,6 +169,7 @@ function paintRuin() {
     if (R.map[y * RW + x] !== 1) continue;
     var X2 = x * TS, Y2 = y * TS, edge = x === 0 || y === 0 || x === RW - 1 || y === RH - 1;
     if (edge) { p.r(X2, Y2, TS, TS, '#262220'); p.r(X2 + 1, Y2 + 1, 30, 4, '#37312e'); p.r(X2 + 2 + (y % 2) * 14, Y2 + 9, 12, 8, '#302b28'); }
+    else if (school) { p.r(X2, Y2, TS, TS, '#5f6a72'); p.r(X2 + 1, Y2 + 2, 14, 22, '#6f7c86'); p.r(X2 + 17, Y2 + 2, 14, 22, '#6f7c86'); p.r(X2 + 12, Y2 + 10, 2, 4, '#2c3236'); p.r(X2 + 28, Y2 + 10, 2, 4, '#2c3236'); if (rng() < 0.3) { p.r(X2 + 2, Y2 + 4, 28, 14, '#2f4a3a'); p.r(X2 + 6, Y2 + 8, 10, 1, '#cfd8c8'); p.r(X2 + 6, Y2 + 12, 16, 1, '#cfd8c8'); } }
     else if (phar) { p.r(X2, Y2, TS, TS, '#5b4632'); p.r(X2, Y2, TS, 8, '#7a6044'); p.r(X2 + 2, Y2 + 18, 28, 2, '#33261a'); p.r(X2 + 4 + rng() * 6, Y2 + 11, 5, 7, rng() < 0.5 ? '#9db6a0' : '#b9775a'); p.r(X2 + 18, Y2 + 22, 6, 8, rng() < 0.5 ? '#c9c2a8' : '#6f8aa0'); }
     else { p.r(X2, Y2, TS, TS, '#3c4447'); p.r(X2, Y2 + 4, TS, 10, '#7a5a44'); p.r(X2, Y2 + 6, TS, 2, '#a07a58'); p.r(X2, Y2 + 20, TS, 7, '#5f6d72'); p.r(X2 + 12, Y2 + 2, 5, 14, '#4f3a2c'); }
     p.r(X2, Y2 + 30, TS, 2, '#17130f');
@@ -207,6 +237,7 @@ function strike(e) {
   impact(e.x - dx / d * 8, e.y - 12 - dy / d * 4, spark, e.hp <= 0 ? 0.1 : 0.055, e.hp <= 0);
   puff(e.x, e.y - 10, spark, 6, 60);
   if (e.hp <= 0) {
+    if (ENEMY[e.type].boss) wardenDown(e);
     R.shake = Math.max(R.shake, 0.1);
     R.enemies.splice(R.enemies.indexOf(e), 1);
     R.target = null;
@@ -220,14 +251,33 @@ function ruinGain(list, x, y) {
   list.forEach(function (l) { R.bag[l[0]] = (R.bag[l[0]] || 0) + l[1]; });
   loot(list, x, y);
 }
+/* the warden falls: a crate is left where it stood, and the first time, what it was guarding */
+function wardenDown(e) {
+  var tx = Math.floor(e.x / TS), ty = Math.floor((e.y - 4) / TS), spot = null;
+  for (var r = 0; r < 4 && !spot; r++) for (var dy = -r; dy <= r && !spot; dy++) for (var dx = -r; dx <= r && !spot; dx++) {
+    var x = tx + dx, y = ty + dy, pt = ruinTile();
+    if (rPass(x, y) && !(x === pt[0] && y === pt[1]) && !(x === R.up[0] && y === R.up[1])) spot = [x, y];
+  }
+  if (!spot) spot = [tx, ty];
+  var flag = 'warden_' + R.id, first = !G.flags[flag], find = WARDEN_FIND[R.id];
+  G.flags[flag] = (G.flags[flag] || 0) + 1;
+  stat('wardens');
+  R.shake = 0.35;
+  impact(e.x, e.y - 20, '#ffd27a', 0.14, true);
+  R.crates.push({ x: spot[0], y: spot[1], open: false, quest: true, story: first ? find : null,
+    loot: first ? [['part', 2], ['scrap', 5]].concat(find.loot) : [['part', 1], ['scrap', 4]] });
+  toast(first ? 'The warden comes apart. Something was behind it.' : 'The warden comes apart again. It always seems to pull itself back together.');
+}
 function openCrate(c) {
   c.open = true;
   sfx('crate');
   ruinGain(c.loot, (c.x + 0.5) * TS, (c.y + 0.6) * TS);
+  if (c.story) { showCard({ title: c.story.title, text: c.story.text, buttons: [['Take it all', null, 'go']] }); return; }
   if (c.quest) { var it = ITEMS[c.loot[0][0]]; showCard({ title: it.n, text: it.d, icon: c.loot[0][0], buttons: [['Take it', null, 'go']] }); }
 }
-function hurt(e) {
-  var dmg = Math.ceil(ENEMY[e.type].dmg * (G.built.clinic ? 0.7 : 1));
+function hurt(e, big) {
+  if (R.iframe > 0) { floatText(G.rx, G.ry - 40, 'Dodged', '#d8eef8'); return; }
+  var dmg = Math.ceil((big || ENEMY[e.type].dmg) * (G.built.clinic ? 0.7 : 1));
   G.hp = Math.max(0, G.hp - dmg);
   R.shake = 0.22;
   var ax = G.rx - e.x, ay = G.ry - e.y, d = Math.sqrt(ax * ax + ay * ay) || 1;
@@ -268,10 +318,49 @@ function leaveRuin(silent) {
   updateHud();
   if (!silent) saveGame();
 }
+/* dodge: a quick dash away from the closest threat, untouchable for a moment */
+function dodge() {
+  if (!R || R.dead || R.dodgeCd > 0 || R.dash) return;
+  var near = null, nd = 1e9;
+  R.enemies.forEach(function (e) { var d = Math.hypot(e.x - G.rx, e.y - G.ry); if (e.awake && d < nd) { nd = d; near = e; } });
+  var dx, dy;
+  if (near) { dx = G.rx - near.x; dy = G.ry - near.y; } else { var f = facing(G.dir); dx = -f[0]; dy = -f[1]; }
+  /* straight away if it's open; otherwise the nearest angle that is, so a wall at your back doesn't eat the dodge */
+  var base = Math.atan2(dy, dx), best = null;
+  [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8, Math.PI].some(function (off) {
+    var a = base + off, cx = Math.cos(a), cy = Math.sin(a), run = 0;
+    while (run < 68 && rPass(Math.floor((G.rx + cx * (run + 4)) / TS), Math.floor((G.ry + cy * (run + 4) - 4) / TS))) run += 4;
+    if (!best || run > best.run) best = { cx: cx, cy: cy, run: run };
+    return run >= 56;
+  });
+  R.dash = { t: 0.2, vx: best.cx * 340, vy: best.cy * 340 };
+  R.iframe = 0.42; R.dodgeCd = 0.95;
+  R.path = []; R.target = null; R.crate = null; R.goal = null;
+  sfx('step', { vol: 0.8 });
+  puff(G.rx, G.ry - 2, '#b8aa90', 6, 30);
+}
+function dashStep(dt) {
+  var d = R.dash, nx = G.rx + d.vx * dt, ny = G.ry + d.vy * dt;
+  var ok = function (x, y) { return rPass(Math.floor(x / TS), Math.floor((y - 4) / TS)); };
+  if (ok(nx, ny)) { G.rx = nx; G.ry = ny; } else if (ok(nx, G.ry)) G.rx = nx; else if (ok(G.rx, ny)) G.ry = ny;
+  P.dist += Math.hypot(d.vx, d.vy) * dt; P.moving = true;
+  d.t -= dt;
+  if (d.t <= 0) R.dash = null;
+}
+function slamHit(e) {
+  R.shake = 0.35;
+  sfx('break', { vol: 0.8 });
+  for (var a = 0; a < 16; a++) puff(e.x + Math.cos(a / 16 * Math.PI * 2) * SLAM_R * 0.8, e.y + Math.sin(a / 16 * Math.PI * 2) * SLAM_R * 0.5, '#b8aa90', 1, 30);
+  if (Math.hypot(G.rx - e.x, (G.ry - e.y) * 1.4) < SLAM_R) hurt(e, 22);
+}
 function updateRuin(dt) {
   if (!R || R.dead) return;
   P.moving = false;
   R.cd -= dt;
+  if (R.iframe > 0) R.iframe -= dt;
+  if (R.dodgeCd > 0) R.dodgeCd -= dt;
+  $('dodge').classList.toggle('cool', R.dodgeCd > 0 || !!R.dash);
+  if (R.dash) dashStep(dt);
   if (R.recoil > 0) R.recoil -= dt;
   if (R.swing > 0) {
     R.swing -= dt;
@@ -280,13 +369,13 @@ function updateRuin(dt) {
   if (R.shake > 0) R.shake -= dt;
   var pt = ruinTile(), i;
   if (R.target && R.enemies.indexOf(R.target) < 0) R.target = null;
-  if (!R.target && !R.path.length && !R.crate) {
+  if (!R.dash && !R.target && !R.path.length && !R.crate) {
     for (i = 0; i < R.enemies.length; i++) {
       var q = R.enemies[i];
       if (Math.abs(q.x - G.rx) < 38 && Math.abs(q.y - G.ry) < 38) { R.target = q; break; }
     }
   }
-  if (R.target) {
+  if (R.target && !R.dash) {
     var t = R.target, tdx = t.x - G.rx, tdy = t.y - G.ry;
     if (tdx * tdx + tdy * tdy < 44 * 44) {
       R.path = [];
@@ -298,7 +387,8 @@ function updateRuin(dt) {
       if (!R.path.length) R.target = null;
     }
   }
-  if (R.path.length) {
+  if (R.dash) { /* the dash moves you this frame */ }
+  else if (R.path.length) {
     var spd = 118 * dt;
     P.moving = true;
     while (spd > 0 && R.path.length) {
@@ -319,7 +409,7 @@ function updateRuin(dt) {
       R.goal = null; sfx('door'); fadeDo(function () { if (R) leaveRuin(); }); R.dead = true;
     } else if (R.goal === 'down' && pt[0] === R.down[0] && pt[1] === R.down[1]) {
       R.goal = null; sfx('door'); R.dead = true;
-      fadeDo(function () { if (!R) return; R.dead = false; makeFloor(R.floor + 1); toast('Floor ' + R.floor + '. It gets darker.'); });
+      fadeDo(function () { if (!R) return; R.dead = false; makeFloor(R.floor + 1); toast(R.floor === RUIN_FLOORS ? 'The bottom floor. Something big is breathing down here.' : R.floor === 4 ? 'Floor 4. The walls sweat, and something crawls in the pipes.' : 'Floor ' + R.floor + '. It gets darker.'); });
     }
   }
   if (!R || R.dead) return;
@@ -331,6 +421,11 @@ function updateRuin(dt) {
     if (!e.awake) continue;
     e.cd -= dt; e.re -= dt;
     if (e.lunge > 0) e.lunge -= dt;
+    if (def.boss) {
+      if (e.slam > 0) { e.slam -= dt; if (e.slam <= 0) { e.slam = 0; slamHit(e); if (!R || R.dead) return; } continue; }
+      e.slamCd -= dt;
+      if (e.slamCd <= 0 && dist < SLAM_R * 1.5 && !(e.wind > 0)) { e.slam = SLAM_WIND; e.slamCd = 4.2; sfx('hurt', { vol: 0.35, rate: 0.6 }); continue; }
+    }
     /* a wind-up you can see, then the lunge; it only lands if you're still close */
     if (e.wind > 0) {
       e.wind -= dt;
@@ -338,7 +433,7 @@ function updateRuin(dt) {
       continue;
     }
     if (dist < 30) {
-      if (e.cd <= 0) { e.cd = 1.25; e.wind = 0.3; }
+      if (e.cd <= 0) { e.cd = 1.25; e.wind = e.windT = def.wind || 0.3; }
       continue;
     }
     if (e.re <= 0) {

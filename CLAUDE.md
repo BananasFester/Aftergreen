@@ -17,6 +17,7 @@ Choices already made by the owner:
   - Hunting is active: animals roam the woods and you stalk them with a sling or bow. This is the one exception to "combat in ruins only". Keep it all-ages: no blood or gore, a catch just becomes an item.
   - Customization, all four: fix up Harlow Street (houses, square, lamps), lay out the homestead with movable buildings, decorate rooms, and a much bigger decoration catalogue.
   - Fishing gets reworked first, into a minigame (cast, bite, reel), with fish by place, weather and time, and a catch log Theo reacts to. Then the places get audited so each one earns its visits, then the ruins get deeper.
+  - Done 2026-12-21: fishing; every ruined building is a salvage spot with its own story; a third ruin (the Harlow school); ruins go five floors with pipe crawlers, spore puffs and a warden at the bottom, and a Dodge button. The depot warden guards the foreman's logbook, which points upstream to the dam works: that is the hook for the story arc, and Cal reacts to it. Still to do: hunting, the four customization features, and the story arc itself.
 
 ## Commands
 
@@ -35,6 +36,7 @@ python3 tests/fight.py   # swings land mid-swing, enemies wind up before they bi
 python3 tests/talk.py    # line markup everywhere, beats and moods, openers, every heart-to-heart
 python3 tests/camera.py  # the camera follows you again after arrivals, meals and build reveals
 python3 tests/fish.py    # fishing: cast, spook, strike, reel and snap, what bites where, the log, Theo, Mossback
+python3 tests/ruins.py   # salvage spots, the school, floors 4 and 5, the warden's slam, dodging, what wardens guard, who reacts
 python3 tests/balance.py # 50-day farming bot
 python3 tests/healed.py  # screenshots of the healed valley and weather
 ```
@@ -54,7 +56,7 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `05_world` | map, state, soil toxicity, paths, the nightly update |
 | `06_actors` | player, task queue, farming, neighbors, dog |
 | `07_life` | talking, gifts, arrivals, meals, projects, sleeping |
-| `08_ruins` | salvage floors and combat |
+| `08_ruins` | the three ruins (pharmacy, depot, school), five floors each, creatures, the warden on floor 5 and what it guards, combat, the dodge |
 | `09_render` | camera, ground, sprites, light, weather |
 | `10_ui` | HUD, toasts, coach tips, dialog, sheets, title |
 | `11_audio` | music and effects over Web Audio |
@@ -68,6 +70,7 @@ Tests need `python3 tools/build.py --test` first (`npm run check` does it). That
 | `19_talk` | the deeper layer of everyday talk: openers that notice how you are, heart-to-hearts behind "Got a minute?", answers to "How are you holding up?", callbacks to old choices |
 | `20_scene` | how a conversation plays: line markup, typing with beats, living portraits (blink, mouth, mood effects), the speaker's emote, camera framing |
 | `21_fish` | fishing: the spots, which fish bite where and when, the cast/wait/strike/reel minigame and its panel, Old Mossback, Theo's remarks, the catch log tab |
+| `22_salvage` | searching the ruined buildings in town: each one's story the first time, its loot, refilling every 3 days, the glint over the ones worth searching |
 
 Conventions:
 - `var` only, one shared scope. `npm run check` catches undeclared and duplicate names.
@@ -114,6 +117,7 @@ installed copies. When the page starts loading a new file, add it to `shipped` i
 - The account save has only run against a mock.
 - The places overhaul (zones, rooms, events, Theo, Odette, Ines) and the map have only been played by the test scripts.
 - Fishing's timing (bite window, how fast the line tightens when a fish runs) was tuned by reasoning and a test bot, not by a person on a phone. Tune in `FISH` and `updateFishing` in `21_fish`.
+- The warden, the dodge and floors 4 and 5 were tuned the same way. Tune in `ENEMY`, `SLAM_R`, `SLAM_WIND` and `dodge()` in `08_ruins`. Salvage adds scrap and the odd machine part every few days, which `tests/balance.py` doesn't model.
 
 ## Pacing, the likely first fix
 
